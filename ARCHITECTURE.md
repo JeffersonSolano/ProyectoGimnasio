@@ -1,197 +1,165 @@
-# Gym Management System - Project Architecture
+# Sistema de Gestión de Gimnasio - Arquitectura
 
-## Overview
-This project follows a clean architecture pattern with separation of concerns between the Flutter frontend (mobile, web, desktop) and the MongoDB API backend.
+## Descripción general
 
-## Project Structure
+El proyecto tiene dos aplicaciones que trabajan juntas:
+
+- **`backend/`**: API con **Node.js + Express** que se conecta a **MongoDB**. Es el servidor: la única parte que accede a la base de datos.
+- **`lib/`**: aplicación **Flutter** (móvil, web, desktop) que ven los usuarios. Se comunica con el backend por HTTP.
+
+**Flutter nunca habla directamente con MongoDB**: siempre pasa por el backend, que es donde se aplican seguridad, validaciones y reglas de negocio.
+
+## Estructura general
 
 ```
 proyecto_gimnasio/
-├── backend/                          # MongoDB API (Node.js/Express)
+├── backend/                  # API del servidor (Node.js + Express + MongoDB)
 │   ├── src/
-│   │   ├── config/                   # Configuration files (database, environment)
-│   │   ├── controllers/              # Request handlers
-│   │   │   ├── auth/                 # Authentication controllers
-│   │   │   ├── users/                # User management controllers
-│   │   │   ├── clients/              # Client management controllers
-│   │   │   ├── memberships/          # Membership controllers
-│   │   │   ├── payments/             # Payment controllers
-│   │   │   └── classes/              # Class management controllers
-│   │   ├── models/                   # Data models (Mongoose schemas)
-│   │   │   ├── user/
-│   │   │   ├── client/
-│   │   │   ├── membership/
-│   │   │   ├── payment/
-│   │   │   └── class/
-│   │   ├── routes/                   # API route definitions
-│   │   │   ├── auth/
-│   │   │   ├── users/
-│   │   │   ├── clients/
-│   │   │   ├── memberships/
-│   │   │   ├── payments/
-│   │   │   └── classes/
-│   │   ├── services/                 # Business logic
-│   │   │   ├── auth/
-│   │   │   ├── database/
-│   │   │   └── email/
-│   │   ├── middleware/               # Middleware functions
-│   │   │   ├── auth/                 # Authentication middleware
-│   │   │   ├── validation/          # Request validation
-│   │   │   └── error/                # Error handling
-│   │   └── utils/                    # Utility functions
-│   ├── tests/                        # Backend tests
-│   └── docs/                         # API documentation
+│   │   ├── config/           # Conexión a MongoDB y variables de entorno
+│   │   ├── controllers/      # Controladores HTTP por módulo
+│   │   ├── models/           # Esquemas de MongoDB por entidad
+│   │   ├── routes/           # Endpoints de la API por módulo
+│   │   ├── services/         # Lógica de negocio por módulo
+│   │   ├── middleware/       # Auth, autorización, validación, errores, uploads
+│   │   └── utils/            # Utilidades reutilizables
+│   ├── tests/                # Pruebas del backend
+│   └── docs/                 # Documentación de la API
 │
-├── lib/                              # Flutter application code
-│   ├── core/                         # Core application features
-│   │   ├── constants/                # App constants (API endpoints, strings)
-│   │   ├── theme/                    # App themes and styling
-│   │   ├── utils/                    # Utility functions
-│   │   ├── routes/                   # Route definitions
-│   │   ├── network/                  # Network client configuration
-│   │   └── errors/                   # Error handling and exceptions
-│   │
-│   ├── features/                     # Feature-based modules (Clean Architecture)
-│   │   ├── auth/                     # Authentication feature
-│   │   │   ├── data/
-│   │   │   │   ├── models/           # Data transfer objects (DTOs)
-│   │   │   │   ├── repositories/     # Repository implementations
-│   │   │   │   └── sources/          # Data sources (API, local storage)
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/         # Business entities
-│   │   │   │   ├── repositories/     # Repository interfaces
-│   │   │   │   └── usecases/         # Business logic use cases
-│   │   │   └── presentation/
-│   │   │       ├── pages/            # Screen pages
-│   │   │       ├── widgets/          # Reusable widgets
-│   │   │       └── bloc/             # State management (BLoC/Cubit)
-│   │   │
-│   │   ├── clients/                  # Client management feature
-│   │   │   ├── data/
-│   │   │   │   ├── models/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── sources/
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── usecases/
-│   │   │   └── presentation/
-│   │   │       ├── pages/
-│   │   │       ├── widgets/
-│   │   │       └── bloc/
-│   │   │
-│   │   ├── memberships/              # Membership management feature
-│   │   │   ├── data/
-│   │   │   │   ├── models/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── sources/
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── usecases/
-│   │   │   └── presentation/
-│   │   │       ├── pages/
-│   │   │       ├── widgets/
-│   │   │       └── bloc/
-│   │   │
-│   │   ├── payments/                 # Payment management feature
-│   │   │   ├── data/
-│   │   │   │   ├── models/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── sources/
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── usecases/
-│   │   │   └── presentation/
-│   │   │       ├── pages/
-│   │   │       ├── widgets/
-│   │   │       └── bloc/
-│   │   │
-│   │   ├── classes/                  # Class management feature
-│   │   │   ├── data/
-│   │   │   │   ├── models/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── sources/
-│   │   │   ├── domain/
-│   │   │   │   ├── entities/
-│   │   │   │   ├── repositories/
-│   │   │   │   └── usecases/
-│   │   │   └── presentation/
-│   │   │       ├── pages/
-│   │   │       ├── widgets/
-│   │   │       └── bloc/
-│   │   │
-│   │   └── admin/                    # Admin dashboard feature
-│   │       ├── data/
-│   │       │   ├── models/
-│   │       │   ├── repositories/
-│   │       │   └── sources/
-│   │       ├── domain/
-│   │       │   ├── entities/
-│   │       │   ├── repositories/
-│   │       │   └── usecases/
-│   │       └── presentation/
-│   │           ├── pages/
-│   │           ├── widgets/
-│   │           └── bloc/
-│   │
-│   ├── shared/                       # Shared components across features
-│   │   ├── widgets/                  # Reusable widgets
-│   │   ├── components/               # UI components
-│   │   └── providers/                # Global providers (state, theme)
-│   │
-│   └── main.dart                     # App entry point
+├── lib/                      # Aplicación Flutter
+│   ├── core/                 # Tema, red, errores, rutas, constantes (transversal)
+│   ├── features/             # Módulos funcionales (Clean Architecture)
+│   ├── shared/               # Widgets y providers reutilizables
+│   └── main.dart             # Punto de entrada
 │
-├── assets/                           # Static assets
-│   ├── images/                       # Image files
-│   ├── icons/                        # Icon files
-│   └── fonts/                        # Custom fonts
-│
-├── test/                             # Flutter tests
-│   ├── unit/                         # Unit tests
-│   ├── widget/                       # Widget tests
-│   └── integration/                  # Integration tests
-│
-├── android/                          # Android platform configuration
-├── ios/                              # iOS platform configuration
-├── web/                              # Web platform configuration
-├── linux/                            # Linux platform configuration
-├── macos/                            # macOS platform configuration
-└── windows/                          # Windows platform configuration
+├── assets/                   # Imágenes, íconos y fuentes
+├── test/                     # Pruebas de Flutter
+└── android/ ios/ web/ ...    # Configuración por plataforma
 ```
 
-## Architecture Patterns
+## ¿Para qué sirve `features/`?
 
-### Backend (MongoDB API)
-- **Pattern**: MVC (Model-View-Controller)
-- **Responsibilities**:
-  - `controllers/`: Handle HTTP requests and responses
-  - `models/`: Define MongoDB schemas and data models
-  - `routes/`: Define API endpoints
-  - `services/`: Implement business logic
-  - `middleware/`: Handle authentication, validation, and errors
-  - `config/`: Application configuration
+`lib/features/` contiene **una carpeta por cada funcionalidad del sistema**. Cada feature agrupa todo lo necesario para que esa funcionalidad exista: sus pantallas, sus estados, sus reglas y su forma de obtener datos.
 
-### Frontend (Flutter)
-- **Pattern**: Clean Architecture with BLoC state management
-- **Layer Responsibilities**:
-  - **Data Layer**: Handles data sources (API, local storage), models, and repository implementations
-  - **Domain Layer**: Contains business entities, repository interfaces, and use cases (pure Dart, no Flutter dependencies)
-  - **Presentation Layer**: UI components, pages, widgets, and state management (BLoC)
+Features actuales: `auth`, `client`, `plan`, `membership`, `payment`, `class_type`, `class_schedule`, `physical_progress`, `inventory`, `report`, `portal`.
 
-## User Stories Mapping
+**Ventajas:**
 
-- **HU-01, HU-02, HU-03, HU-04**: Auth feature & Admin feature
-- **HU-05, HU-06, HU-07**: Clients feature
-- **HU-08, HU-09, HU-11**: Payments feature
-- **HU-10**: Memberships feature
-- **HU-12**: Classes feature
+- El equipo puede trabajar en paralelo sin pisarse (una persona en `inventory/`, otra en `payment/`).
+- Un error en una feature no rompe las demás.
+- Agregar una funcionalidad nueva = crear una carpeta con la misma estructura, sin tocar las existentes.
 
-## Key Principles
+Esto cumple **RNF-12** (separar interfaz, lógica y datos) y **RNF-13** (código organizado por módulos).
 
-1. **Single Responsibility**: Each folder/class has one clear purpose
-2. **Dependency Inversion**: Domain layer doesn't depend on data layer
-3. **Scalability**: Easy to add new features by following the same structure
-4. **Testability**: Separation of concerns makes testing easier
-5. **Platform Support**: Flutter supports mobile, web, and desktop from a single codebase
+## Diferencia entre `features/` (Flutter) y `backend/` (Node.js)
+
+Ambos trabajan sobre el mismo dominio (clientes, pagos, membresías...), pero en **capas distintas**:
+
+| | `backend/` | `lib/features/` |
+|---|---|---|
+| Qué es | El servidor, la "fuente de verdad" | La app que ve el usuario |
+| Dónde corre | Servidor | Dispositivo/navegador del usuario |
+| Accede a MongoDB | Sí | No, nunca |
+| Su trabajo | Recibir HTTP, validar, aplicar reglas de negocio, guardar datos | Mostrar pantallas, capturar datos, manejar estados visuales |
+| Lenguaje | JavaScript (Node.js) | Dart (Flutter) |
+
+**Analogía:** backend = cocina, Flutter = menú y mesero, MongoDB = nevera. El cliente nunca abre la nevera: pide al mesero, que lo confirma con la cocina.
+
+## ¿Para qué sirven los controllers si ya existen las features?
+
+Son capas diferentes del mismo flujo. Ejemplo: "registrar un cliente".
+
+```
+1. Recepcionista llena el formulario → ClientPage (presentation)
+2. ClientBloc recibe el evento y emite estados (loading, error, éxito)
+3. CreateClientUseCase decide la acción de negocio
+4. ClientRepositoryImpl pide los datos al backend (POST /api/clients)
+5. client.routes.js recibe la petición en la URL
+6. Middleware verifica autenticación y rol (auth + authorization)
+7. ClientController lee la petición HTTP y llama al servicio
+8. ClientService aplica las reglas (código único de 8 dígitos, cuenta de acceso)
+9. Client model guarda el documento en MongoDB
+10. La respuesta vuelve hasta Flutter y se actualiza la pantalla
+```
+
+**No se duplican:** el *use case* de Flutter decide *qué* quiere el usuario; el *controller* del backend decide *cómo* responder la petición HTTP. Uno vive en la app del usuario; el otro, en el servidor.
+
+**¿Por qué no poner todo en el controller?** Porque un controller que contiene consultas, validaciones y reglas se vuelve gigante e imposible de probar. Separando controller (HTTP), service (negocio), model (datos) y middleware (seguridad), cada clase tiene una sola responsabilidad.
+
+## Estructura interna de cada feature de Flutter
+
+Cada carpeta en `lib/features/` sigue **Clean Architecture** con tres capas:
+
+```
+lib/features/client/
+├── data/                  # CAPA DE DATOS
+│   ├── models/            # ClientModel: convierte JSON de la API en objetos Dart
+│   ├── repositories/      # ClientRepositoryImpl: implementación concreta
+│   └── sources/           # RemoteDataSource (API) y LocalDataSource (cache)
+│
+├── domain/                # CAPA DE DOMINIO (Dart puro, sin Flutter ni HTTP)
+│   ├── entities/          # ClientEntity: qué ES un cliente en el negocio
+│   ├── repositories/      # ClientRepository: QUÉ operaciones existen (interfaz)
+│   └── usecases/          # CreateClientUseCase, GetClientUseCase, etc.
+│
+└── presentation/          # CAPA DE PRESENTACIÓN (lo que ve el usuario)
+    ├── pages/             # ClientPage: la pantalla
+    ├── widgets/           # Widgets específicos de la feature
+    └── bloc/              # ClientBloc + ClientEvent + ClientState: manejo de estado
+```
+
+- **data/models**: DTOs que convierten JSON en objetos Dart.
+- **data/sources**: de dónde salen los datos (API remota o almacenamiento local).
+- **data/repositories**: puente entre dominio y fuentes; si cambia el backend, solo se toca esta clase.
+- **domain/entities**: conceptos del negocio sin depender de HTTP ni Flutter.
+- **domain/repositories**: contratos que definen las operaciones disponibles.
+- **domain/usecases**: una acción de negocio por clase (registrar, consultar, eliminar).
+- **presentation/bloc**: BLoC maneja el estado — *Event* (algo pasó), *Bloc* (decide qué hacer), *State* (cómo se ve la pantalla).
+
+## Estructura interna del backend (Node.js)
+
+Cada módulo sigue el patrón **MVC + Services**:
+
+```
+backend/src/controllers/client/client.controller.js   # HTTP ↔ lógica
+backend/src/routes/client/client.routes.js             # URLs y middlewares
+backend/src/services/client/client.service.js          # Reglas del negocio
+backend/src/models/client/client.model.js              # Esquema en MongoDB
+```
+
+**Flujo de una petición:**
+
+```
+Petición HTTP → routes → middleware (auth, rol, validación)
+            → controller → service → model → MongoDB
+            → ResponseUtil → respuesta JSON
+```
+
+| Carpeta | Responsabilidad |
+|---|---|
+| `config/` | Conexión a MongoDB y variables de entorno (secretos nunca en el código) |
+| `controllers/` | Traducen HTTP ↔ lógica; sin consultas a MongoDB |
+| `routes/` | Solo declaran qué URL existe y quién la atiende |
+| `services/` | Reglas del negocio: vencimientos, stock, códigos únicos, aprobaciones |
+| `models/` | Esquemas Mongoose: campos y validaciones de cada documento |
+| `middleware/auth` | Verifica el token JWT: "¿quién eres?" |
+| `middleware/authorization` | Verifica el rol: "¿puedes hacer esto?" (RF-03, RNF-04, RNF-05) |
+| `middleware/validation` | Valida los datos recibidos |
+| `middleware/error` | Captura errores y responde de forma consistente |
+| `middleware/upload` | Recibe comprobantes de pago adjuntos (RF-16) |
+| `services/storage/` | Almacena comprobantes con acceso restringido (RNF-14) |
+| `utils/` | Helpers: respuestas, paginación, fechas |
+
+## Carpetas compartidas de Flutter
+
+- **`lib/core/`**: todo lo transversal — `constants/` (URLs de la API), `theme/` (`AppTheme`, `AppColors`), `network/` (`ApiClient`, `ApiResponse`), `errors/` (jerarquía de excepciones), `routes/` (`AppRoutes`), `utils/`.
+- **`lib/shared/`**: componentes visuales reutilizables — `widgets/` (`AppButton`, `AppTextField`, `AppLoadingIndicator`), `components/` (`AppCard`, `AppDialog`, `AppSnackbar`), `providers/` (`ThemeProvider`, `LocaleProvider`).
+
+**Regla práctica:** si un widget se usa en más de una feature → `shared/`; si solo lo usa una feature → `features/<nombre>/presentation/widgets/`.
+
+## Principios
+
+1. **Responsabilidad única**: cada clase y carpeta tiene una sola razón para cambiar.
+2. **Seguridad en el servidor**: los roles se verifican en el backend (RNF-04, RNF-05), no solo ocultando botones en Flutter.
+3. **Dominio puro en Flutter**: `domain/` no importa Flutter ni HTTP; es fácil de probar.
+4. **Consistencia**: backend y Flutter usan los mismos nombres de módulo y estructura equivalente.
+5. **Escalabilidad**: feature nueva = carpeta nueva con `data/domain/presentation`; módulo nuevo del backend = `controller + service + routes + models`.
