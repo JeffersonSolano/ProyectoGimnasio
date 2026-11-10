@@ -163,3 +163,100 @@ Petición HTTP → routes → middleware (auth, rol, validación)
 3. **Dominio puro en Flutter**: `domain/` no importa Flutter ni HTTP; es fácil de probar.
 4. **Consistencia**: backend y Flutter usan los mismos nombres de módulo y estructura equivalente.
 5. **Escalabilidad**: feature nueva = carpeta nueva con `data/domain/presentation`; módulo nuevo del backend = `controller + service + routes + models`.
+
+
+## Infraestructura compartida implementada
+
+El proyecto utiliza una única API REST desarrollada con Node.js y Express.
+
+La conexión con MongoDB Atlas se administra mediante Mongoose y variables de entorno.
+
+### Configuración del backend
+
+Los archivos principales son:
+
+- `backend/src/config/environment.js`: carga y valida las variables de entorno.
+- `backend/src/config/database.js`: establece la conexión con MongoDB Atlas.
+- `backend/src/app.js`: configura Express y registra las rutas y middlewares.
+- `backend/src/server.js`: inicia la conexión y el servidor HTTP.
+
+La configuración privada se almacena en `backend/.env`, que no debe incluirse en Git.
+
+### Modelos Mongoose definitivos
+
+El sistema utiliza exactamente once modelos principales:
+
+| Modelo | Colección MongoDB |
+|---|---|
+| User | usuarios |
+| Client | clientes |
+| Plan | planes |
+| Subscription | suscripciones |
+| PaymentRequest | solicitudesPago |
+| ClassType | tiposClase |
+| ClassSchedule | horarios |
+| ProgressReview | revisionesProgreso |
+| ProductCategory | categoriasProducto |
+| Product | productos |
+| Sale | ventas |
+
+Las variantes de productos y los detalles de ventas son subdocumentos dentro de sus respectivos modelos.
+
+No se requieren colecciones independientes para reportes, historial de membresías o asignaciones permanentes de entrenadores.
+
+### Bases de datos de desarrollo
+
+MongoDB Atlas contiene cinco bases de datos:
+
+- `gimnasio_modulo1`
+- `gimnasio_modulo2`
+- `gimnasio_modulo3`
+- `gimnasio_modulo4`
+- `gimnasio_integracion`
+
+Cada integrante utiliza su propia base de datos durante el desarrollo.
+
+La base `gimnasio_integracion` está destinada a comprobar el funcionamiento conjunto de los módulos.
+
+Todas comparten la estructura inicial de once colecciones, índices y validadores.
+
+### Manejo de errores
+
+El archivo `backend/src/middleware/error/error.middleware.js` proporciona:
+
+- Respuestas HTTP 404 para rutas inexistentes.
+- Manejo centralizado de errores.
+- Respuestas JSON consistentes.
+- Protección frente a la exposición de errores internos.
+
+Los nuevos endpoints deben registrarse en `app.js` antes de los middlewares de errores.
+
+### Almacenamiento de comprobantes
+
+Los comprobantes de pago se almacenarán en un servicio externo de archivos con acceso restringido.
+
+MongoDB únicamente conservará su referencia mediante el campo `comprobanteUrl`.
+
+El backend deberá validar el archivo y controlar el acceso a los comprobantes.
+
+### Responsabilidades del equipo
+
+Cada integrante desarrollará las rutas, controladores, servicios y pantallas Flutter correspondientes a su módulo.
+
+Los once modelos Mongoose y la configuración inicial de Express son compartidos.
+
+Las modificaciones a la infraestructura común deben coordinarse para evitar conflictos.
+
+### Estado de implementación
+
+La infraestructura inicial incluye:
+
+- Conexión funcional con MongoDB Atlas.
+- Once modelos Mongoose.
+- Verificación de trece referencias entre modelos.
+- Servidor Express funcional.
+- Endpoint de comprobación `/api/health`.
+- Manejo básico de errores.
+- Pruebas iniciales de modelos e integración.
+
+La implementación de autenticación, autorización, reglas de negocio y endpoints específicos corresponde a las siguientes etapas de desarrollo.
