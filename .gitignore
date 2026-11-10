@@ -137,3 +137,6 @@ credentials/
 # GENERATED BUILD ARTIFACTS
 app.*.symbols
 app.*.map.json
+
+# NODE.JS
+node_modules/
