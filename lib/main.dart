@@ -63,7 +63,7 @@ class _GymAppState extends State<GymApp> {
       child: MaterialApp(
         title: 'Gestión de Gimnasio',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
+        theme: AppTheme.lightTheme,
         home: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
             if (state is AuthAuthenticated) {

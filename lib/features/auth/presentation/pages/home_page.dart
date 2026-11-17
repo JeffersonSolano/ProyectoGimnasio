@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../inventory/presentation/pages/product_category_page.dart';
 import '../../../user/presentation/pages/user_page.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
@@ -52,6 +53,13 @@ class HomePage extends StatelessWidget {
     if (key == 'users') {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const UserPage()),
+      );
+      return;
+    }
+
+    if (key == 'inventory') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ProductCategoryPage()),
       );
       return;
     }

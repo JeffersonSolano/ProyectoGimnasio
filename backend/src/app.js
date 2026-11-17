@@ -1,18 +1,26 @@
-
 const express = require('express');
 const cors = require('cors');
 const ErrorMiddleware = require('./middleware/error/error.middleware');
 const authRoutes = require('./routes/auth/auth.routes');
 const userRoutes = require('./routes/user/user.routes');
 
+// Rutas del módulo de inventario (categorías de productos)
+const productCategoryRoutes = require(
+  './routes/inventory/product_category.routes'
+);
+
 // Crear la aplicación Express
 const app = express();
 
-// Permitir recibir datos JSON
-app.use(express.json());
+// ==========================================
+// CONFIGURACIÓN GENERAL
+// ==========================================
 
 // Permitir peticiones desde la aplicación Flutter (web, escritorio y móvil)
 app.use(cors());
+
+// Permitir recibir datos JSON
+app.use(express.json());
 
 // Ruta para comprobar el funcionamiento de la API
 app.get('/api/health', (req, res) => {
@@ -22,15 +30,24 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Rutas de autenticación y sesión (HU-02)
+// ==========================================
+// REGISTRO DE RUTAS DE LOS MÓDULOS
+// ==========================================
+
+// Autenticación y sesión (HU-02)
 app.use('/api/auth', authRoutes);
 
-// Rutas del módulo de usuarios/empleados (HU-01)
+// Usuarios/empleados (HU-01)
 app.use('/api/usuarios', userRoutes);
 
-// Aquí cada integrante registrará las rutas de su módulo.
-// Ejemplo futuro:
-// app.use('/api/clientes', clientRoutes);
+// Módulo de inventario: categorías de productos
+app.use('/api/categorias', productCategoryRoutes);
+
+// Aquí los demás integrantes registren sus rutas.
+
+// ==========================================
+// MANEJO DE ERRORES
+// ==========================================
 
 // Manejar rutas inexistentes
 app.use(ErrorMiddleware.notFound);

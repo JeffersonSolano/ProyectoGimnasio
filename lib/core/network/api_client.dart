@@ -27,6 +27,20 @@ class ApiClient {
   ) =>
       _send('POST', path, body: body);
 
+  Future<ApiResponse> put(
+    String path,
+    Map<String, dynamic> body,
+  ) =>
+      _send('PUT', path, body: body);
+
+  Future<ApiResponse> patch(
+    String path,
+    Map<String, dynamic> body,
+  ) =>
+      _send('PATCH', path, body: body);
+
+  Future<ApiResponse> delete(String path) => _send('DELETE', path);
+
   Future<ApiResponse> _send(
     String method,
     String path, {
@@ -45,15 +59,29 @@ class ApiClient {
 
     try {
       late final http.Response response;
+      final encodedBody = body == null ? null : jsonEncode(body);
 
-      if (method == 'POST') {
-        response = await _client
-            .post(uri, headers: headers, body: jsonEncode(body ?? {}))
-            .timeout(const Duration(seconds: 15));
-      } else {
-        response = await _client
-            .get(uri, headers: headers)
-            .timeout(const Duration(seconds: 15));
+      switch (method) {
+        case 'POST':
+          response = await _client
+              .post(uri, headers: headers, body: encodedBody)
+              .timeout(const Duration(seconds: 15));
+        case 'PUT':
+          response = await _client
+              .put(uri, headers: headers, body: encodedBody)
+              .timeout(const Duration(seconds: 15));
+        case 'PATCH':
+          response = await _client
+              .patch(uri, headers: headers, body: encodedBody)
+              .timeout(const Duration(seconds: 15));
+        case 'DELETE':
+          response = await _client
+              .delete(uri, headers: headers)
+              .timeout(const Duration(seconds: 15));
+        default:
+          response = await _client
+              .get(uri, headers: headers)
+              .timeout(const Duration(seconds: 15));
       }
 
       return _parseResponse(response);

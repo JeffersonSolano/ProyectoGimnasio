@@ -1,30 +1,34 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
+  // Evita crear instancias de esta clase.
   AppColors._();
 
-  // Paleta principal del gimnasio: negro y rojo
-  static const Color primary = Color(0xFFE53935);
-  static const Color primaryDark = Color(0xFFB71C1C);
+  // Colores principales del gimnasio: rojo y negro
+  static const Color primary = Color(0xFFC62828);
+  static const Color primaryDark = Color(0xFF9B1C1C);
   static const Color primaryLight = Color(0xFFEF5350);
 
-  static const Color secondary = Color(0xFF212121);
-  static const Color secondaryLight = Color(0xFF424242);
+  // Menú lateral y textos oscuros
+  static const Color sidebar = Color(0xFF191B20);
+  static const Color textPrimary = Color(0xFF17191D);
 
-  // Fondos (tema oscuro)
-  static const Color background = Color(0xFF121212);
-  static const Color surface = Color(0xFF1E1E1E);
-  static const Color surfaceVariant = Color(0xFF2C2C2C);
+  // Fondos de la aplicación
+  static const Color background = Color(0xFFF4F5F7);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceVariant = Color(0xFFF0F1F3);
 
-  // Texto
-  static const Color textPrimary = Color(0xFFF5F5F5);
-  static const Color textSecondary = Color(0xFFBDBDBD);
+  // Textos secundarios y bordes
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color border = Color(0xFFE1E4E8);
+  static const Color divider = Color(0xFFE1E4E8);
 
   // Estados
-  static const Color success = Color(0xFF66BB6A);
-  static const Color warning = Color(0xFFFFA726);
-  static const Color error = Color(0xFFEF5350);
+  static const Color success = Color(0xFF198754);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color error = Color(0xFFD32F2F);
 
-  // Bordes y divisores
-  static const Color divider = Color(0xFF3A3A3A);
+  // Colores generales
+  static const Color white = Colors.white;
+  static const Color black = Colors.black;
 }
