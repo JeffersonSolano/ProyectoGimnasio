@@ -10,7 +10,7 @@ class ProductCategoryRemoteDataSource {
   Future<List<Map<String, dynamic>>> obtenerCategorias() async {
     final respuesta = await _apiClient.get('/api/categorias');
 
-    final datos = respuesta['data'];
+    final datos = respuesta.data;
 
     if (datos is! List) {
       throw const FormatException(
@@ -42,7 +42,7 @@ class ProductCategoryRemoteDataSource {
       },
     );
 
-    final datos = respuesta['data'];
+    final datos = respuesta.data;
 
     if (datos is! Map<String, dynamic>) {
       throw const FormatException(
@@ -67,7 +67,7 @@ class ProductCategoryRemoteDataSource {
       },
     );
 
-    final datos = respuesta['data'];
+    final datos = respuesta.data;
 
     if (datos is! Map<String, dynamic>) {
       throw const FormatException(
@@ -91,7 +91,7 @@ class ProductCategoryRemoteDataSource {
       },
     );
 
-    final datos = respuesta['data'];
+    final datos = respuesta.data;
 
     if (datos is! Map<String, dynamic>) {
       throw const FormatException(

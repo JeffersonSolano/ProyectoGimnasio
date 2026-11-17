@@ -1,10 +1,10 @@
-
 const express = require('express');
 const cors = require('cors');
-
 const ErrorMiddleware = require('./middleware/error/error.middleware');
+const authRoutes = require('./routes/auth/auth.routes');
+const userRoutes = require('./routes/user/user.routes');
 
-// Rutas del módulo 4
+// Rutas del módulo de inventario (categorías de productos)
 const productCategoryRoutes = require(
   './routes/inventory/product_category.routes'
 );
@@ -16,10 +16,8 @@ const app = express();
 // CONFIGURACIÓN GENERAL
 // ==========================================
 
-// Permitir solicitudes desde Flutter Web
-app.use(cors({
-  origin: 'http://localhost:8080'
-}));
+// Permitir peticiones desde la aplicación Flutter (web, escritorio y móvil)
+app.use(cors());
 
 // Permitir recibir datos JSON
 app.use(express.json());
@@ -36,7 +34,13 @@ app.get('/api/health', (req, res) => {
 // REGISTRO DE RUTAS DE LOS MÓDULOS
 // ==========================================
 
-// Módulo 4: Categorías de productos
+// Autenticación y sesión (HU-02)
+app.use('/api/auth', authRoutes);
+
+// Usuarios/empleados (HU-01)
+app.use('/api/usuarios', userRoutes);
+
+// Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
 
 // Aquí los demás integrantes registren sus rutas.

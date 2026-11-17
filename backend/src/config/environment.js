@@ -17,6 +17,14 @@ class EnvironmentConfig {
     return process.env.MONGODB_DB;
   }
 
+  static get jwtSecret() {
+    return process.env.JWT_SECRET;
+  }
+
+  static get jwtExpiresIn() {
+    return process.env.JWT_EXPIRES_IN || '8h';
+  }
+
   static validate() {
     if (!this.mongoUri) {
       throw new Error(
