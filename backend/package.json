@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node tests/test-model-references.js",
-    "test:e2e": "node tests/test-hu01-hu03.js"
+    "test:e2e": "node tests/test-hu01-hu03.js",
+    "test:integracion": "node tests/test-integracion-categorias.js"
   },
   "keywords": [],
   "author": "",

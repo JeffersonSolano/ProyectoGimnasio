@@ -271,109 +271,42 @@ class _ProductCategoryPageState extends State<ProductCategoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Row(
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // MENÚ LATERAL
-          Container(
-            width: 230,
-            color: AppColors.sidebar,
-            child: Column(
-              children: [
-                const SizedBox(height: 35),
-
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.fitness_center,
-                      color: AppColors.primary,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'GYM',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 40),
-
-                _menuItem(
-                  Icons.dashboard_outlined,
-                  'Inicio',
-                ),
-                _menuItem(
-                  Icons.inventory_2_outlined,
-                  'Productos',
-                ),
-                _menuItem(
-                  Icons.category_outlined,
-                  'Categorías',
-                  seleccionado: true,
-                ),
-                _menuItem(
-                  Icons.warehouse_outlined,
-                  'Inventario',
-                ),
-                _menuItem(
-                  Icons.shopping_cart_outlined,
-                  'Ventas',
-                ),
-                _menuItem(
-                  Icons.bar_chart_outlined,
-                  'Reportes',
-                ),
-              ],
+          const Text(
+            'Categorías de productos',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
             ),
           ),
 
-          // CONTENIDO PRINCIPAL
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Categorías de productos',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
+          const SizedBox(height: 8),
 
-                  const SizedBox(height: 8),
-
-                  const Text(
-                    'Administra las categorías de los productos del gimnasio.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 25),
-
-                 ElevatedButton.icon(
-                    onPressed: _nuevaCategoria,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Nueva categoría'),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // LISTADO DE CATEGORÍAS
-                  Expanded(
-                    child: _construirListado(),
-                  ),
-                ],
-              ),
+          const Text(
+            'Administra las categorías de los productos del gimnasio.',
+            style: TextStyle(
+              color: AppColors.textSecondary,
             ),
+          ),
+
+          const SizedBox(height: 25),
+
+          ElevatedButton.icon(
+            onPressed: _nuevaCategoria,
+            icon: const Icon(Icons.add),
+            label: const Text('Nueva categoría'),
+          ),
+
+          const SizedBox(height: 30),
+
+          // LISTADO DE CATEGORÍAS
+          Expanded(
+            child: _construirListado(),
           ),
         ],
       ),
@@ -461,41 +394,6 @@ class _ProductCategoryPageState extends State<ProductCategoryPage> {
 
 
       },
-    );
-  }
-
-  // ELEMENTO VISUAL DEL MENÚ
-  Widget _menuItem(
-    IconData icono,
-    String titulo, {
-    bool seleccionado = false,
-  }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: seleccionado
-            ? AppColors.primaryDark
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      
-      child: ListTile(
-        leading: Icon(
-          icono,
-          color: Colors.white,
-        ),
-
-        title: Text(
-          titulo,
-          style: const TextStyle(
-            color: Colors.white,
-          ),
-        ),
-        onTap: () {},
-      ),
     );
   }
 

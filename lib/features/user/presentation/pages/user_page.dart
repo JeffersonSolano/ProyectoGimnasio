@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/user_repository_impl.dart';
 import '../../data/sources/user_remote_data_source.dart';
 import '../../domain/entities/user_entity.dart';
@@ -105,14 +106,66 @@ class _UserPageState extends State<UserPage> {
         }
       },
       builder: (context, state) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Administración de usuarios')),
-          body: Column(
-            children: [
-              _buildForm(),
-              const Divider(height: 1),
-              Expanded(child: _buildBody(state)),
-            ],
+        return Padding(
+          padding: const EdgeInsets.all(32),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final esAncha = constraints.maxWidth >= 1000;
+
+              final encabezado = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Administración de usuarios',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Crea cuentas de empleados y asigna su rol de acceso.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              );
+
+              if (esAncha) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    encabezado,
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 400,
+                            child: SingleChildScrollView(child: _buildForm()),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(child: _buildBody(state)),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              return SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    encabezado,
+                    _buildForm(),
+                    const SizedBox(height: 16),
+                    SizedBox(height: 400, child: _buildBody(state)),
+                  ],
+                ),
+              );
+            },
           ),
         );
       },
