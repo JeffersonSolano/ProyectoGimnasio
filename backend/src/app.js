@@ -9,6 +9,11 @@ const productCategoryRoutes = require(
   './routes/inventory/product_category.routes'
 );
 
+// Rutas del módulo de inventario (productos)
+const productRoutes = require(
+  './routes/inventory/product.routes'
+);
+
 // Crear la aplicación Express
 const app = express();
 
@@ -42,6 +47,9 @@ app.use('/api/usuarios', userRoutes);
 
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
+
+// Módulo de inventario: productos
+app.use('/api/productos', productRoutes);
 
 // Aquí los demás integrantes registren sus rutas.
 

@@ -211,11 +211,12 @@ class _ProductCategoryPageState extends State<ProductCategoryPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Eliminar categoría'),
+        
         content: Text(
-          '¿Estás segura de que deseas eliminar '
-          'la categoría "$nombre"?\n\n'
+          '¿Deseas eliminar la categoría "$nombre"?\n\n'
           'Esta acción no se puede deshacer.',
         ),
+
         actions: [
           TextButton(
             onPressed: () {

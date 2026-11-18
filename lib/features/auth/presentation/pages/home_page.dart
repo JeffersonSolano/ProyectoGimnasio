@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../shared/widgets/module_placeholder.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../inventory/presentation/pages/product_category_page.dart';
+import '../../../inventory/presentation/pages/inventory_home_page.dart';
 import '../../../user/presentation/pages/user_page.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
@@ -202,7 +202,7 @@ class _HomePageState extends State<HomePage> {
       case 'users':
         return const UserPage();
       case 'inventory':
-        return const ProductCategoryPage();
+        return const InventoryHomePage();
       default:
         final item = _items.firstWhere(
           (i) => i.key == _selectedKey,
