@@ -1,0 +1,523 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:proyecto_gimnasio/features/auth/presentation/widgets/role_menu.dart';
+import 'package:proyecto_gimnasio/features/portal/data/models/portal_model.dart';
+import 'package:proyecto_gimnasio/features/portal/domain/entities/portal_entity.dart';
+import 'package:proyecto_gimnasio/features/portal/domain/repositories/portal_repository.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_membership_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_profile_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_receipts_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_requests_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/portal_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/portal_format.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/widgets/portal_card.dart';
+
+const _cliente = PortalClientSummary(
+  id: 'c1',
+  codigoCliente: '30000001',
+  nombre: 'Cliente',
+  apellidos: 'Demo',
+  estado: 'activo',
+);
+
+const _plan = PortalPlan(nombre: 'Plan Trimestral', duracionMeses: 3);
+
+MembershipStatus _vigente({int dias = 20}) => MembershipStatus(
+  estado: EstadoMembresia.vigente,
+  fechaInicio: DateTime(2026, 11, 6),
+  fechaVencimiento: DateTime(2026, 12, 6),
+  diasRestantes: dias,
+  plan: _plan,
+);
+
+final _vencida = MembershipStatus(
+  estado: EstadoMembresia.vencida,
+  fechaInicio: DateTime(2026, 10, 12),
+  fechaVencimiento: DateTime(2026, 11, 11),
+  diasVencida: 5,
+  plan: const PortalPlan(nombre: 'Plan Mensual', duracionMeses: 1),
+);
+
+// Repositorio simulado del portal
+class _RepositorioFalso implements PortalRepository {
+  MembershipStatus membresia;
+  bool comprobanteFalla = false;
+  String formatoComprobante = 'png';
+  String? errorComprobante;
+  String? clienteConsultado;
+
+  _RepositorioFalso({MembershipStatus? membresia})
+    : membresia = membresia ?? _vigente();
+
+  // Sin login en las pruebas: si la pantalla no recibe el cliente,
+  // no se puede identificar
+  @override
+  Future<String> obtenerMiClienteId() async => throw Exception(
+    'No se pudo identificar tu perfil de cliente. Inicia sesión nuevamente.',
+  );
+
+  @override
+  Future<ClientProfile> obtenerPerfil(String clienteId) async {
+    clienteConsultado = clienteId;
+    return ClientProfile(
+      id: clienteId,
+      codigoCliente: '30000001',
+      nombre: 'Cliente',
+      apellidos: 'Demo',
+      correo: 'cliente.demo@gimnasio.local',
+      estado: 'activo',
+      fechaNacimiento: DateTime(1998, 3, 20),
+      fechaRegistro: DateTime(2026, 11, 14),
+      objetivos: 'Reducir grasa corporal',
+    );
+  }
+
+  @override
+  Future<MembershipInfo> obtenerMembresia(String clienteId) async =>
+      MembershipInfo(
+        cliente: _cliente,
+        membresia: membresia,
+        suscripciones: [
+          SubscriptionRecord(
+            id: 's2',
+            plan: _plan,
+            fechaInicio: DateTime(2026, 11, 6),
+            fechaVencimiento: DateTime(2026, 12, 6),
+            montoPagado: 55000,
+            metodoPago: 'sinpe',
+          ),
+          SubscriptionRecord(
+            id: 's1',
+            plan: const PortalPlan(nombre: 'Plan Mensual', duracionMeses: 1),
+            fechaInicio: DateTime(2026, 7, 19),
+            fechaVencimiento: DateTime(2026, 8, 18),
+            montoPagado: 20000,
+            metodoPago: 'efectivo',
+          ),
+        ],
+      );
+
+  @override
+  Future<PaymentsInfo> obtenerPagos(String clienteId) async => PaymentsInfo(
+    cliente: _cliente,
+    pagos: [
+      PaymentReceipt(
+        id: 'p1',
+        numeroComprobante: 'CI-20261106-ABC123',
+        fechaPago: DateTime(2026, 11, 6, 10, 30),
+        monto: 55000,
+        metodoPago: 'sinpe',
+        plan: _plan,
+        fechaInicio: DateTime(2026, 11, 6),
+        fechaVencimiento: DateTime(2026, 12, 6),
+      ),
+    ],
+  );
+
+  @override
+  Future<RequestsInfo> obtenerSolicitudes(String clienteId) async =>
+      RequestsInfo(
+        cliente: _cliente,
+        solicitudes: [
+          RenewalRequest(
+            id: 'r3',
+            fechaSolicitud: DateTime(2026, 11, 15, 10),
+            plan: const PortalPlan(nombre: 'Plan Mensual', duracionMeses: 1),
+            monto: 20000,
+            metodoPago: 'sinpe',
+            estado: EstadoSolicitud.pendiente,
+            tieneComprobante: true,
+          ),
+          RenewalRequest(
+            id: 'r2',
+            fechaSolicitud: DateTime(2026, 11, 5, 10),
+            plan: _plan,
+            monto: 55000,
+            metodoPago: 'sinpe',
+            estado: EstadoSolicitud.aprobada,
+            fechaRevision: DateTime(2026, 11, 6, 9),
+            tieneComprobante: true,
+          ),
+          RenewalRequest(
+            id: 'r1',
+            fechaSolicitud: DateTime(2026, 11, 2, 10),
+            plan: _plan,
+            monto: 55000,
+            metodoPago: 'transferencia',
+            estado: EstadoSolicitud.rechazada,
+            fechaRevision: DateTime(2026, 11, 3, 9),
+            motivoRechazo: 'El comprobante no es legible',
+            tieneComprobante: true,
+          ),
+        ],
+      );
+
+  @override
+  Future<ComprobanteAdjunto> obtenerComprobanteSolicitud(
+    String solicitudId,
+  ) async {
+    if (comprobanteFalla) {
+      throw Exception('No tienes permiso para consultar este cliente');
+    }
+    if (errorComprobante != null) throw Exception(errorComprobante);
+    return ComprobanteAdjunto(
+      url: 'https://api.cloudinary.com/v1_1/demo/image/download?id=$solicitudId',
+      formato: formatoComprobante,
+      expiraEn: DateTime(2026, 11, 17, 10, 5),
+    );
+  }
+}
+
+void _pantalla(WidgetTester tester, double ancho, double alto) {
+  tester.view.physicalSize = Size(ancho, alto);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _abrir(WidgetTester tester, Widget pagina) async {
+  // Igual que dentro de HomePage, que aporta el Scaffold
+  await tester.pumpWidget(MaterialApp(home: Scaffold(body: pagina)));
+  await tester.pumpAndSettle();
+}
+
+Widget _tarjetaEstado(MembershipStatus m) => MaterialApp(
+  home: Scaffold(body: MembershipStatusCard(membresia: m)),
+);
+
+void main() {
+  test('el modelo interpreta la membresía de la API', () {
+    final info = PortalModel.membresia({
+      'cliente': {
+        '_id': 'c1',
+        'codigoCliente': '30000001',
+        'nombre': 'Cliente',
+        'apellidos': 'Demo',
+        'estado': 'activo',
+      },
+      'membresia': {
+        'estado': 'vigente',
+        'vigente': true,
+        'fechaInicio': '2026-11-06T00:00:00.000Z',
+        'fechaVencimiento': '2026-12-06T00:00:00.000Z',
+        'diasRestantes': 20,
+        'plan': {'nombre': 'Plan Trimestral', 'duracionMeses': 3},
+      },
+      'suscripciones': [
+        {
+          '_id': 's1',
+          'plan': {'nombre': 'Plan Trimestral', 'duracionMeses': 3},
+          'fechaInicio': '2026-11-06T00:00:00.000Z',
+          'fechaVencimiento': '2026-12-06T00:00:00.000Z',
+          'fechaPago': '2026-11-06T16:30:00.000Z',
+          'montoPagado': '55000.00',
+          'metodoPago': 'sinpe',
+        },
+      ],
+    });
+
+    expect(info.membresia.estado, EstadoMembresia.vigente);
+    // La fecha de calendario no se corre un día por la zona horaria
+    expect(info.membresia.fechaVencimiento, DateTime(2026, 12, 6));
+    expect(info.suscripciones.single.montoPagado, 55000);
+    expect(info.membresia.plan!.descripcion, 'Plan Trimestral (3 meses)');
+  });
+
+  test('el modelo interpreta los estados de las solicitudes', () {
+    expect(PortalModel.estadoSolicitud('aprobada'), EstadoSolicitud.aprobada);
+    expect(PortalModel.estadoSolicitud('rechazada'), EstadoSolicitud.rechazada);
+    expect(PortalModel.estadoSolicitud('pendiente'), EstadoSolicitud.pendiente);
+    expect(
+      PortalModel.estadoMembresia('sin_membresia'),
+      EstadoMembresia.sinMembresia,
+    );
+  });
+
+  test('formato de montos y métodos de pago', () {
+    expect(PortalFormato.moneda(55000), '₡55 000,00');
+    expect(PortalFormato.moneda(1234567.5), '₡1 234 567,50');
+    expect(PortalFormato.moneda(500), '₡500,00');
+    expect(PortalFormato.metodoPago('sinpe'), 'SINPE Móvil');
+  });
+
+  group('tarjeta de estado de la membresía', () {
+    testWidgets('vigente', (tester) async {
+      await tester.pumpWidget(_tarjetaEstado(_vigente()));
+      expect(find.text('Membresía vigente'), findsOneWidget);
+      expect(find.text('Vence el 6 de diciembre de 2026'), findsOneWidget);
+      expect(find.textContaining('Te quedan 20 días'), findsOneWidget);
+    });
+
+    testWidgets('último día de vigencia', (tester) async {
+      await tester.pumpWidget(_tarjetaEstado(_vigente(dias: 0)));
+      expect(find.text('Membresía vigente'), findsOneWidget);
+      expect(find.textContaining('Hoy es tu último día'), findsOneWidget);
+    });
+
+    testWidgets('vencida: la cuenta sigue activa', (tester) async {
+      await tester.pumpWidget(_tarjetaEstado(_vencida));
+      expect(find.text('Membresía vencida'), findsOneWidget);
+      expect(
+        find.text('Venció el 11 de noviembre de 2026 (hace 5 días)'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Tu cuenta sigue activa'), findsOneWidget);
+    });
+
+    testWidgets('sin membresía', (tester) async {
+      await tester.pumpWidget(
+        _tarjetaEstado(
+          const MembershipStatus(estado: EstadoMembresia.sinMembresia),
+        ),
+      );
+      expect(find.text('Sin membresía'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Inicio del portal con membresía vencida', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(
+      tester,
+      PortalPage(
+        clienteId: 'c1',
+        repositorio: _RepositorioFalso(membresia: _vencida),
+      ),
+    );
+
+    expect(find.text('Hola, Cliente Demo'), findsOneWidget);
+    expect(find.text('Membresía vencida'), findsOneWidget);
+    expect(find.text('Pendiente'), findsOneWidget);
+    expect(find.textContaining('CI-20261106-ABC123'), findsOneWidget);
+    expect(find.text('Mis comprobantes'), findsWidgets);
+  });
+
+  testWidgets('Mi perfil muestra los datos del cliente', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    final repo = _RepositorioFalso();
+    await _abrir(tester, MyProfilePage(clienteId: 'c1', repositorio: repo));
+
+    expect(repo.clienteConsultado, 'c1');
+    expect(find.text('Cliente Demo'), findsOneWidget);
+    expect(find.text('cliente.demo@gimnasio.local'), findsOneWidget);
+    expect(find.text('20/03/1998'), findsOneWidget);
+    expect(find.text('Cuenta activa'), findsOneWidget);
+  });
+
+  testWidgets('sin cliente en la sesión se muestra un error claro', (
+    tester,
+  ) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(tester, MyProfilePage(repositorio: _RepositorioFalso()));
+
+    expect(
+      find.textContaining('No se pudo identificar tu perfil'),
+      findsOneWidget,
+    );
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('Mi membresía muestra estado e historial', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(
+      tester,
+      MyMembershipPage(clienteId: 'c1', repositorio: _RepositorioFalso()),
+    );
+
+    expect(find.text('Membresía vigente'), findsOneWidget);
+    expect(find.text('Plan Mensual (1 mes)'), findsOneWidget);
+    expect(find.text('₡55 000,00'), findsOneWidget);
+    expect(find.text('Finalizada'), findsOneWidget);
+  });
+
+  testWidgets('Mis solicitudes: estados, filtros y motivo de rechazo', (
+    tester,
+  ) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(
+      tester,
+      MyRequestsPage(clienteId: 'c1', repositorio: _RepositorioFalso()),
+    );
+
+    expect(find.text('Pendiente'), findsOneWidget);
+    expect(find.text('Aprobada'), findsOneWidget);
+    expect(find.text('Rechazada'), findsOneWidget);
+    expect(
+      find.text('Motivo del rechazo: El comprobante no es legible'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Rechazadas (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pendiente'), findsNothing);
+    expect(find.text('Rechazada'), findsOneWidget);
+  });
+
+  testWidgets('Mis solicitudes: ver el comprobante adjunto', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(
+      tester,
+      MyRequestsPage(clienteId: 'c1', repositorio: _RepositorioFalso()),
+    );
+
+    await tester.tap(find.text('Ver comprobante adjunto').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Comprobante adjunto'), findsOneWidget);
+    // Imagen: se muestra dentro de la app
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('Abrir en el navegador'), findsOneWidget);
+    expect(
+      find.text('Por seguridad, este enlace vence en 5 minutos.'),
+      findsOneWidget,
+    );
+    // Nunca se muestra la dirección como texto
+    expect(find.textContaining('cloudinary'), findsNothing);
+  });
+
+  testWidgets('Mis solicitudes: comprobante PDF se abre en el navegador', (
+    tester,
+  ) async {
+    _pantalla(tester, 1366, 1000);
+    final abiertos = <Uri>[];
+    final repo = _RepositorioFalso()..formatoComprobante = 'pdf';
+    await _abrir(
+      tester,
+      MyRequestsPage(
+        clienteId: 'c1',
+        repositorio: repo,
+        abrirEnlace: (enlace) async {
+          abiertos.add(enlace);
+          return true;
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Ver comprobante adjunto').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsNothing);
+    expect(find.byIcon(Icons.picture_as_pdf), findsOneWidget);
+
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pumpAndSettle();
+
+    expect(abiertos, hasLength(1));
+    expect(abiertos.single.host, 'api.cloudinary.com');
+  });
+
+  testWidgets('Mis solicitudes: si no se puede abrir, avisa', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    final repo = _RepositorioFalso()..formatoComprobante = 'pdf';
+    await _abrir(
+      tester,
+      MyRequestsPage(
+        clienteId: 'c1',
+        repositorio: repo,
+        abrirEnlace: (_) async => false,
+      ),
+    );
+
+    await tester.tap(find.text('Ver comprobante adjunto').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No se pudo abrir el comprobante.'), findsOneWidget);
+  });
+
+  testWidgets('Mis solicitudes: comprobante sin archivo muestra el aviso', (
+    tester,
+  ) async {
+    _pantalla(tester, 1366, 1000);
+    final repo = _RepositorioFalso()
+      ..errorComprobante = 'El archivo del comprobante no está disponible';
+    await _abrir(tester, MyRequestsPage(clienteId: 'c1', repositorio: repo));
+
+    await tester.tap(find.text('Ver comprobante adjunto').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Comprobante adjunto'), findsNothing);
+    expect(
+      find.text('El archivo del comprobante no está disponible'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Mis solicitudes: comprobante sin permiso muestra error', (
+    tester,
+  ) async {
+    _pantalla(tester, 1366, 1000);
+    final repo = _RepositorioFalso()..comprobanteFalla = true;
+    await _abrir(tester, MyRequestsPage(clienteId: 'c1', repositorio: repo));
+
+    await tester.tap(find.text('Ver comprobante adjunto').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Comprobante adjunto'), findsNothing);
+    expect(
+      find.text('No tienes permiso para consultar este cliente'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Mis comprobantes abre el comprobante interno', (tester) async {
+    _pantalla(tester, 1366, 1000);
+    await _abrir(
+      tester,
+      MyReceiptsPage(clienteId: 'c1', repositorio: _RepositorioFalso()),
+    );
+
+    await tester.tap(find.text('Ver comprobante'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Comprobante interno de pago'), findsOneWidget);
+    expect(find.text('Total pagado'), findsOneWidget);
+    expect(find.text('06/11/2026 al 06/12/2026'), findsWidgets);
+    expect(find.text('30000001'), findsOneWidget);
+  });
+
+  for (final (nombre, ancho, alto) in [
+    ('teléfono', 390.0, 844.0),
+    ('tableta', 800.0, 1100.0),
+    ('computadora', 1366.0, 900.0),
+  ]) {
+    testWidgets('las pantallas del portal se adaptan a $nombre', (
+      tester,
+    ) async {
+      _pantalla(tester, ancho, alto);
+      final repo = _RepositorioFalso();
+
+      for (final pagina in <Widget>[
+        PortalPage(clienteId: 'c1', repositorio: repo),
+        MyProfilePage(clienteId: 'c1', repositorio: repo),
+        MyMembershipPage(clienteId: 'c1', repositorio: repo),
+        MyRequestsPage(clienteId: 'c1', repositorio: repo),
+        MyReceiptsPage(clienteId: 'c1', repositorio: repo),
+      ]) {
+        await _abrir(tester, pagina);
+        expect(tester.takeException(), isNull);
+      }
+
+      // Comprobante interno también en pantallas pequeñas
+      await tester.tap(find.text('Ver comprobante'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Total pagado'), findsOneWidget);
+    });
+  }
+
+  test('el menú del cliente incluye el portal e inicia en Inicio', () {
+    final opciones = menuItemsForRole('cliente').map((i) => i.label).toList();
+
+    expect(opciones.first, 'Inicio');
+    expect(
+      opciones,
+      containsAll([
+        'Mi perfil',
+        'Mi membresía',
+        'Mis solicitudes',
+        'Mis comprobantes',
+        'Mi progreso',
+      ]),
+    );
+  });
+}

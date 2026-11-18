@@ -5,6 +5,13 @@ import '../../../../shared/widgets/module_placeholder.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../inventory/presentation/pages/inventory_home_page.dart';
 import '../../../user/presentation/pages/user_page.dart';
+import '../../../physical_progress/presentation/pages/my_progress_page.dart';
+import '../../../physical_progress/presentation/pages/physical_progress_page.dart';
+import '../../../portal/presentation/pages/my_membership_page.dart';
+import '../../../portal/presentation/pages/my_profile_page.dart';
+import '../../../portal/presentation/pages/my_receipts_page.dart';
+import '../../../portal/presentation/pages/my_requests_page.dart';
+import '../../../portal/presentation/pages/portal_page.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -203,6 +210,23 @@ class _HomePageState extends State<HomePage> {
         return const UserPage();
       case 'inventory':
         return const InventoryHomePage();
+        
+
+      // Módulo 3: progreso físico y portal del cliente
+      case 'progress':
+        return widget.user.rol == 'cliente'
+            ? const MyProgressPage()
+            : const PhysicalProgressPage();
+      case 'portal_home':
+        return const PortalPage();
+      case 'profile':
+        return const MyProfilePage();
+      case 'membership':
+        return const MyMembershipPage();
+      case 'requests':
+        return const MyRequestsPage();
+      case 'receipts':
+        return const MyReceiptsPage();
       default:
         final item = _items.firstWhere(
           (i) => i.key == _selectedKey,

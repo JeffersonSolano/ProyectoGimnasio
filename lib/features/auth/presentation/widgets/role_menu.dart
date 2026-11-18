@@ -45,10 +45,14 @@ List<RoleMenuItem> menuItemsForRole(String rol) {
         RoleMenuItem(key: 'progress', label: 'Progreso', icon: Icons.show_chart),
       ];
     case 'cliente':
+      // Portal del cliente (módulo 3): "Inicio" es la pantalla inicial
       return const [
+        RoleMenuItem(key: 'portal_home', label: 'Inicio', icon: Icons.dashboard),
         RoleMenuItem(key: 'profile', label: 'Mi perfil', icon: Icons.person),
         RoleMenuItem(key: 'membership', label: 'Mi membresía', icon: Icons.card_membership),
-        RoleMenuItem(key: 'schedule', label: 'Horarios', icon: Icons.schedule),
+        RoleMenuItem(key: 'requests', label: 'Mis solicitudes', icon: Icons.assignment),
+        RoleMenuItem(key: 'receipts', label: 'Mis comprobantes', icon: Icons.receipt_long),
+        RoleMenuItem(key: 'schedule', label: 'Mis horarios', icon: Icons.schedule),
         RoleMenuItem(key: 'progress', label: 'Mi progreso', icon: Icons.show_chart),
       ];
     default:
