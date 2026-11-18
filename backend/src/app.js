@@ -9,6 +9,12 @@ const productCategoryRoutes = require(
   './routes/inventory/product_category.routes'
 );
 
+// Rutas del módulo 3
+const physicalProgressRoutes = require(
+  './routes/physical_progress/physical_progress.routes'
+);
+const portalRoutes = require('./routes/portal/portal.routes');
+
 // Crear la aplicación Express
 const app = express();
 
@@ -42,6 +48,12 @@ app.use('/api/usuarios', userRoutes);
 
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
+
+// Módulo 3: Revisiones de progreso físico
+app.use('/api', physicalProgressRoutes);
+
+// Módulo 3: Portal del cliente y solicitudes de pago
+app.use('/api', portalRoutes);
 
 // Aquí los demás integrantes registren sus rutas.
 
