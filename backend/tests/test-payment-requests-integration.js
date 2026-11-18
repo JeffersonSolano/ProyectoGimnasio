@@ -179,9 +179,9 @@ async function ejecutar() {
   await suscripcion(clienteVigente, -10, 20);
   await suscripcion(clienteVencida, -40, -10);
 
-  const rutaNuevo = `/clientes/${clienteNuevo._id}/solicitudes`;
-  const rutaVigente = `/clientes/${clienteVigente._id}/solicitudes`;
-  const rutaVencida = `/clientes/${clienteVencida._id}/solicitudes`;
+  const rutaNuevo = `/portal/clientes/${clienteNuevo._id}/solicitudes`;
+  const rutaVigente = `/portal/clientes/${clienteVigente._id}/solicitudes`;
+  const rutaVencida = `/portal/clientes/${clienteVencida._id}/solicitudes`;
 
   // ---------- Opciones del formulario ----------
 

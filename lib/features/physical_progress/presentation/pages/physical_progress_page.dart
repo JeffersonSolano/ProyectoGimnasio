@@ -59,6 +59,9 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
   bool _cargandoClientes = false;
   String? _errorClientes;
 
+  // Atajo: clientes a los que quien inició sesión les registró revisiones
+  List<ProgressClientSummary> _recientes = const [];
+
   bool get _mostrandoBusqueda =>
       _busquedaController.text.trim().length >= _minimoBusqueda;
 
@@ -97,11 +100,18 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
       _errorClientes = null;
     });
 
+    // Los recientes son solo un atajo: si fallan, se muestra la lista igual
+    final recientes = _buscarClientes.recientes().catchError(
+      (_) => const <ProgressClientSummary>[],
+    );
+
     try {
       final todos = await _buscarClientes('');
+      final atajo = await recientes;
       if (!mounted) return;
       setState(() {
         _todos = todos;
+        _recientes = atajo;
         _cargandoClientes = false;
       });
     } catch (error) {
@@ -524,6 +534,15 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
             style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
+        if (todos.isNotEmpty && _recientes.isNotEmpty) ...[
+          const Text(
+            'Revisados recientemente por ti',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          ..._recientes.map(_tarjetaCliente),
+          const SizedBox(height: 20),
+        ],
         if (todos.isNotEmpty) ...[
           Text(
             todos.length == 1
