@@ -1,1 +1,32 @@
-class PortalRepositoryImpl {}
+import '../../domain/entities/portal_entity.dart';
+import '../../domain/repositories/portal_repository.dart';
+import '../sources/portal_remote_data_source.dart';
+
+class PortalRepositoryImpl implements PortalRepository {
+  final PortalRemoteDataSource _remoto;
+
+  PortalRepositoryImpl(this._remoto);
+
+  @override
+  Future<String> obtenerMiClienteId() => _remoto.obtenerMiClienteId();
+
+  @override
+  Future<ClientProfile> obtenerPerfil(String clienteId) =>
+      _remoto.obtenerPerfil(clienteId);
+
+  @override
+  Future<MembershipInfo> obtenerMembresia(String clienteId) =>
+      _remoto.obtenerMembresia(clienteId);
+
+  @override
+  Future<PaymentsInfo> obtenerPagos(String clienteId) =>
+      _remoto.obtenerPagos(clienteId);
+
+  @override
+  Future<RequestsInfo> obtenerSolicitudes(String clienteId) =>
+      _remoto.obtenerSolicitudes(clienteId);
+
+  @override
+  Future<ComprobanteAdjunto> obtenerComprobanteSolicitud(String solicitudId) =>
+      _remoto.obtenerComprobanteSolicitud(solicitudId);
+}
