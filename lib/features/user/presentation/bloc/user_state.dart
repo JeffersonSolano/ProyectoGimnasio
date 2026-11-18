@@ -29,11 +29,16 @@ class UsersLoaded extends UserState {
 class UserSuccess extends UserState {
   final String message;
   final List<UserEntity> users;
+  final String? passwordRestablecida;
 
-  const UserSuccess(this.message, this.users);
+  const UserSuccess(
+    this.message,
+    this.users, {
+    this.passwordRestablecida,
+  });
 
   @override
-  List<Object?> get props => [message, users];
+  List<Object?> get props => [message, users, passwordRestablecida];
 }
 
 class UserError extends UserState {

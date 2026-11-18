@@ -51,4 +51,29 @@ class UserRepositoryImpl implements UserRepository {
 
     throw StateError('La respuesta del servidor no contiene el usuario creado.');
   }
+
+  @override
+  Future<void> updateUserStatus({
+    required String id,
+    required bool activo,
+  }) async {
+    await remoteDataSource.updateUserStatus(id, activo);
+  }
+
+  @override
+  Future<String?> resetPassword({
+    required String id,
+    required String password,
+  }) async {
+    final response = await remoteDataSource.resetPassword(id, password);
+    final data = response.data;
+
+    // null cuando el administrador escribió la contraseña:
+    // el servidor solo la devuelve si la generó automáticamente.
+    if (data is Map) {
+      return data['passwordTemporal']?.toString();
+    }
+
+    return null;
+  }
 }

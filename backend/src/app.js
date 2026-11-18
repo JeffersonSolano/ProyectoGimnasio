@@ -3,6 +3,7 @@ const cors = require('cors');
 const ErrorMiddleware = require('./middleware/error/error.middleware');
 const authRoutes = require('./routes/auth/auth.routes');
 const userRoutes = require('./routes/user/user.routes');
+const clientRoutes = require('./routes/client/client.routes');
 
 // Rutas del módulo de inventario (categorías de productos)
 const productCategoryRoutes = require(
@@ -45,6 +46,9 @@ app.use('/api/auth', authRoutes);
 
 // Usuarios/empleados (HU-01)
 app.use('/api/usuarios', userRoutes);
+
+// Clientes y sus cuentas de acceso (HU-05)
+app.use('/api/clientes', clientRoutes);
 
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);

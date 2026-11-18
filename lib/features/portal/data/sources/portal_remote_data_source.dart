@@ -42,19 +42,19 @@ class PortalRemoteDataSource {
   }
 
   Future<ClientProfile> obtenerPerfil(String clienteId) async =>
-      PortalModel.perfil(await _datos('/api/clientes/$clienteId'));
+      PortalModel.perfil(await _datos('/api/portal/clientes/$clienteId'));
 
   Future<MembershipInfo> obtenerMembresia(String clienteId) async =>
       PortalModel.membresia(
-        await _datos('/api/clientes/$clienteId/suscripciones'),
+        await _datos('/api/portal/clientes/$clienteId/suscripciones'),
       );
 
   Future<PaymentsInfo> obtenerPagos(String clienteId) async =>
-      PortalModel.pagos(await _datos('/api/clientes/$clienteId/pagos'));
+      PortalModel.pagos(await _datos('/api/portal/clientes/$clienteId/pagos'));
 
   Future<RequestsInfo> obtenerSolicitudes(String clienteId) async =>
       PortalModel.solicitudes(
-        await _datos('/api/clientes/$clienteId/solicitudes'),
+        await _datos('/api/portal/clientes/$clienteId/solicitudes'),
       );
 
   Future<ComprobanteAdjunto> obtenerComprobanteSolicitud(

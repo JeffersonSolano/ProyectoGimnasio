@@ -347,6 +347,13 @@ class PhysicalProgressService {
 
     const cliente = await obtenerResumenCliente(clienteId);
 
+    if (cliente.estado !== "activo") {
+      throw crearError(
+        "No se pueden registrar revisiones físicas a clientes inactivos",
+        400
+      );
+    }
+
     const revision = new ProgressReview({
       clienteId: cliente._id,
       entrenadorId: usuario.id
@@ -555,6 +562,7 @@ const MIN_BUSQUEDA = 2;
 const MAX_BUSQUEDA = 60;
 const MAX_RESULTADOS = 10;
 const MAX_RECIENTES = 5;
+const MAX_LISTADO = 500;
 
 const VARIANTES_LETRA = {
   a: "aáàäâ",
@@ -600,8 +608,18 @@ function ordenarPorNombre(a, b) {
 }
 
 // GET /api/progreso/clientes?buscar=texto
+// Sin texto (o vacío) devuelve el listado completo de clientes.
 PhysicalProgressService.buscarClientes = async function (texto) {
   const busqueda = String(texto ?? "").trim().replace(/\s+/g, " ");
+
+  if (busqueda === "") {
+    const clientes = await Client.find()
+      .populate("usuarioId", "nombre apellidos")
+      .limit(MAX_LISTADO)
+      .lean();
+
+    return clientes.map(resumenBusqueda).sort(ordenarPorNombre);
+  }
 
   if (busqueda.length < MIN_BUSQUEDA) {
     throw crearError(

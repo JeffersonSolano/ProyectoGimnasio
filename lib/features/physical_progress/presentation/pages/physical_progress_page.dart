@@ -54,8 +54,10 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
   bool _buscando = false;
   String? _errorBusqueda;
 
-  // Clientes revisados recientemente por quien inició sesión
-  List<ProgressClientSummary> _recientes = const [];
+  // Todos los clientes, para elegir a quién registrar una revisión
+  List<ProgressClientSummary>? _todos;
+  bool _cargandoClientes = false;
+  String? _errorClientes;
 
   bool get _mostrandoBusqueda =>
       _busquedaController.text.trim().length >= _minimoBusqueda;
@@ -76,7 +78,7 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
     if (_clienteId != null) {
       _cargarHistorial();
     } else {
-      _cargarRecientes();
+      _cargarTodos();
     }
   }
 
@@ -88,13 +90,27 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
     super.dispose();
   }
 
-  Future<void> _cargarRecientes() async {
+  // Sin texto de búsqueda el endpoint devuelve todos los clientes
+  Future<void> _cargarTodos() async {
+    setState(() {
+      _cargandoClientes = true;
+      _errorClientes = null;
+    });
+
     try {
-      final recientes = await _buscarClientes.recientes();
+      final todos = await _buscarClientes('');
       if (!mounted) return;
-      setState(() => _recientes = recientes);
-    } catch (_) {
-      // Es solo un atajo: si falla, se puede seguir buscando
+      setState(() {
+        _todos = todos;
+        _cargandoClientes = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _todos = null;
+        _cargandoClientes = false;
+        _errorClientes = error.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -160,6 +176,20 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
     FocusScope.of(context).unfocus();
     setState(() => _clienteId = cliente.id);
     _cargarHistorial();
+  }
+
+  // Vuelve al listado de clientes sin salir de la pantalla
+  void _deseleccionarCliente() {
+    _limpiarBusqueda();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _clienteId = null;
+      _historial = null;
+      _error = null;
+      _resultados = null;
+      _errorBusqueda = null;
+    });
+    _cargarTodos();
   }
 
   Future<void> _cargarHistorial() async {
@@ -287,7 +317,13 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
             runSpacing: 12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (widget.clienteId == null)
+              if (widget.clienteId == null && _clienteId != null)
+                IconButton.filledTonal(
+                  tooltip: 'Volver a la lista de clientes',
+                  onPressed: _deseleccionarCliente,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+              if (widget.clienteId == null && _clienteId == null)
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: TextField(
@@ -309,12 +345,19 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
                   ),
                 ),
               ElevatedButton.icon(
-                onPressed: historial == null || _cargando
+                onPressed: historial == null ||
+                        _cargando ||
+                        !historial.cliente.activo
                     ? null
                     : () => _abrirFormulario(),
                 icon: const Icon(Icons.add),
                 label: const Text('Nueva revisión'),
               ),
+              if (historial != null && !historial.cliente.activo)
+                const Text(
+                  'Los clientes inactivos no pueden tener revisiones nuevas.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
             ],
           ),
 
@@ -441,26 +484,55 @@ class _PhysicalProgressPageState extends State<PhysicalProgressPage> {
     );
   }
 
-  // Sin cliente elegido: indicación y clientes recientes
+  // Sin cliente elegido: se listan todos los clientes
   Widget _inicioBusqueda() {
+    if (_cargandoClientes) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_errorClientes != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 45),
+            const SizedBox(height: 12),
+            const Text('No se pudo cargar la lista de clientes.'),
+            const SizedBox(height: 8),
+            Text(_errorClientes!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _cargarTodos,
+              child: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final todos = _todos ?? const <ProgressClientSummary>[];
+
     return ListView(
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            'Busca un cliente por su nombre, apellidos o código para ver '
-            'su historial.',
-            style: TextStyle(color: AppColors.textSecondary),
+            todos.isEmpty
+                ? 'Todavía no hay clientes registrados.'
+                : 'Selecciona un cliente para ver su historial de '
+                      'revisiones físicas.',
+            style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
-        if (_recientes.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          const Text(
-            'Revisados recientemente por ti',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        if (todos.isNotEmpty) ...[
+          Text(
+            todos.length == 1
+                ? '1 cliente registrado'
+                : '${todos.length} clientes registrados',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          ..._recientes.map(_tarjetaCliente),
+          ...todos.map(_tarjetaCliente),
         ],
       ],
     );

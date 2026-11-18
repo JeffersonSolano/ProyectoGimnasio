@@ -66,5 +66,13 @@ usuarioSchema.index(
   }
 );
 
+// Búsqueda de clientes por nombre y apellidos
+usuarioSchema.index(
+  { nombre: 1, apellidos: 1 },
+  {
+    name: 'busqueda_nombre_apellidos'
+  }
+);
+
 // Crear y exportar el modelo
 module.exports = mongoose.model('User', usuarioSchema);

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../shared/widgets/module_placeholder.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../client/presentation/pages/client_page.dart';
 import '../../../inventory/presentation/pages/product_category_page.dart';
 import '../../../user/presentation/pages/user_page.dart';
 import '../../../physical_progress/presentation/pages/my_progress_page.dart';
@@ -208,6 +209,8 @@ class _HomePageState extends State<HomePage> {
     switch (_selectedKey) {
       case 'users':
         return const UserPage();
+      case 'clients':
+        return const ClientPage();
       case 'inventory':
         return const ProductCategoryPage();
 

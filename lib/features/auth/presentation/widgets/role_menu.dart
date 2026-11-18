@@ -39,7 +39,6 @@ List<RoleMenuItem> menuItemsForRole(String rol) {
       ];
     case 'entrenador':
       return const [
-        RoleMenuItem(key: 'clients', label: 'Clientes', icon: Icons.people),
         RoleMenuItem(key: 'class_types', label: 'Tipos de clase', icon: Icons.fitness_center),
         RoleMenuItem(key: 'schedules', label: 'Horarios', icon: Icons.schedule),
         RoleMenuItem(key: 'progress', label: 'Progreso', icon: Icons.show_chart),
