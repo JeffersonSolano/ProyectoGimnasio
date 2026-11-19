@@ -16,6 +16,10 @@ const physicalProgressRoutes = require(
 );
 const portalRoutes = require('./routes/portal/portal.routes');
 
+
+//hu12
+const classTypeRoutes = require('./routes/class_type/class_type.routes');
+
 // Crear la aplicación Express
 const app = express();
 
@@ -29,6 +33,8 @@ app.use(cors());
 // Permitir recibir datos JSON
 app.use(express.json());
 
+// Módulo de clases: tipos de clase (HU-12)
+app.use('/api/tipos-clase', classTypeRoutes);
 // Ruta para comprobar el funcionamiento de la API
 app.get('/api/health', (req, res) => {
   res.status(200).json({
@@ -46,10 +52,7 @@ app.use('/api/auth', authRoutes);
 
 // Usuarios/empleados (HU-01)
 app.use('/api/usuarios', userRoutes);
-
-// Clientes y sus cuentas de acceso (HU-05)
 app.use('/api/clientes', clientRoutes);
-
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
 
@@ -58,6 +61,9 @@ app.use('/api', physicalProgressRoutes);
 
 // Módulo 3: Portal del cliente y solicitudes de pago
 app.use('/api', portalRoutes);
+
+// Módulo de clases: tipos de clase (HU-12)
+app.use('/api/tipos-clase', classTypeRoutes);
 
 // Aquí los demás integrantes registren sus rutas.
 
