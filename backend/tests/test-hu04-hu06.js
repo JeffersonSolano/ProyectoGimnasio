@@ -293,6 +293,9 @@ async function main() {
     const codigoCliente = creado?.cliente?.codigoCliente;
     const passwordInicial = creado?.passwordInicial;
 
+    // La cuenta de usuario vinculada al cliente también debe limpiarse
+    if (cliente?.correo) correosCreados.push(cliente.correo);
+
     check(
       'Código de cliente de 8 dígitos',
       typeof codigoCliente === 'string' && /^\d{8}$/.test(codigoCliente)
@@ -495,6 +498,9 @@ async function main() {
       const ids = clientes.map((c) => c._id);
       if (ids.length) {
         await ProgressReview.deleteMany({ clienteId: { $in: ids } });
+        const db = mongoose.connection.db;
+        await db.collection('suscripciones').deleteMany({ clienteId: { $in: ids } });
+        await db.collection('solicitudesPago').deleteMany({ clienteId: { $in: ids } });
         await Client.deleteMany({ _id: { $in: ids } });
       }
       await User.deleteMany({ correo: { $in: correosCreados } });

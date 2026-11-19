@@ -22,4 +22,13 @@ router.get('/:id', ...proteger, ClientController.getClient);
 router.post('/', ...proteger, ClientController.createClient);
 router.put('/:id', ...proteger, ClientController.updateClient);
 
+// La eliminación definitiva es solo para administrador
+// (los recepcionistas tienen clients.manage pero no pueden borrar).
+router.delete(
+  '/:id',
+  AuthMiddleware.authenticate,
+  AuthorizationMiddleware.requireRole('administrador'),
+  ClientController.deleteClient
+);
+
 module.exports = router;

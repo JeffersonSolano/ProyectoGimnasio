@@ -19,6 +19,7 @@ import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../widgets/role_menu.dart';
+import '../../../../shared/widgets/app_logo.dart';
 
 class HomePage extends StatefulWidget {
   final AuthUser user;
@@ -66,13 +67,7 @@ class _HomePageState extends State<HomePage> {
           appBar: AppBar(
             backgroundColor: AppColors.sidebar,
             foregroundColor: Colors.white,
-            title: const Row(
-              children: [
-                Icon(Icons.fitness_center, color: AppColors.primary),
-                SizedBox(width: 10),
-                Text('GYM'),
-              ],
-            ),
+            title: const AppLogo(size: 32),
           ),
           drawer: Drawer(
             backgroundColor: AppColors.sidebar,
@@ -97,21 +92,7 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 24),
 
             // Logo
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.fitness_center, color: AppColors.primary, size: 30),
-                SizedBox(width: 10),
-                Text(
-                  'GYM',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+            const Center(child: AppLogo(size: 96)),
 
             const SizedBox(height: 32),
 

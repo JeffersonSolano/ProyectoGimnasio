@@ -4,6 +4,13 @@ const crypto = require('node:crypto');
 
 const Client = require('../../models/client/client.model');
 const User = require('../../models/user/user.model');
+const ProgressReview = require(
+  '../../models/physical_review/physical_review.model'
+);
+const Subscription = require('../../models/membership/membership.model');
+const PaymentRequest = require(
+  '../../models/renewal_request/renewal_request.model'
+);
 
 const SALT_ROUNDS = 12;
 const MAX_INTENTOS_CODIGO = 10;
@@ -342,6 +349,71 @@ class ClientService {
     }
 
     return this.getClient(id);
+  }
+
+  // DELETE /api/clientes/:id — eliminación definitiva (solo admin).
+  // Borra en una sola transacción: revisiones físicas, suscripciones,
+  // solicitudes de pago, el cliente y su cuenta de usuario.
+  // Si algo falla no se elimina nada.
+  static async deleteClient(id) {
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      throw crearError('El identificador del cliente no es válido.', 400);
+    }
+
+    const cliente = await Client.findById(id)
+      .select('usuarioId codigoCliente')
+      .lean();
+
+    if (!cliente) {
+      throw crearError('Cliente no encontrado.', 404);
+    }
+
+    const clienteId = cliente._id;
+    const usuarioId = cliente.usuarioId;
+
+    const session = await mongoose.startSession();
+
+    try {
+      const resumen = await session.withTransaction(async () => {
+        // Las operaciones de una transacción deben ejecutarse en serie:
+        // en paralelo el servidor las rechaza con ConflictingOperationInProgress.
+        const revisiones = await ProgressReview.deleteMany(
+          { clienteId },
+          { session }
+        );
+        const suscripciones = await Subscription.deleteMany(
+          { clienteId },
+          { session }
+        );
+        const solicitudes = await PaymentRequest.deleteMany(
+          { clienteId },
+          { session }
+        );
+
+        const clienteBorrado = await Client.deleteOne(
+          { _id: clienteId },
+          { session }
+        );
+
+        if (clienteBorrado.deletedCount === 0) {
+          throw crearError('No se pudo eliminar el cliente.', 500);
+        }
+
+        await User.deleteOne({ _id: usuarioId }, { session });
+
+        return {
+          clienteId,
+          codigoCliente: cliente.codigoCliente,
+          revisionesFisicas: revisiones.deletedCount,
+          suscripciones: suscripciones.deletedCount,
+          solicitudesPago: solicitudes.deletedCount
+        };
+      });
+
+      return resumen;
+    } finally {
+      await session.endSession();
+    }
   }
 }
 

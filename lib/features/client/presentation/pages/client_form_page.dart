@@ -7,6 +7,7 @@ import '../../data/repositories/client_repository_impl.dart';
 import '../../data/sources/client_remote_data_source.dart';
 import '../../domain/entities/client_entity.dart';
 import '../../domain/usecases/create_client_usecase.dart';
+import '../../domain/usecases/delete_client_usecase.dart';
 import '../../domain/usecases/get_client_usecase.dart';
 import '../../domain/usecases/update_client_usecase.dart';
 import '../bloc/client_bloc.dart';
@@ -57,6 +58,7 @@ class _ClientFormPageState extends State<ClientFormPage> {
       getClients: GetClientUseCase(repository),
       createClient: CreateClientUseCase(repository),
       updateClient: UpdateClientUseCase(repository),
+      deleteClient: DeleteClientUseCase(repository),
     );
 
     final cliente = widget.cliente;

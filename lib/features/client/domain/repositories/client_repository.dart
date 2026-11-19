@@ -25,4 +25,6 @@ abstract class ClientRepository {
     String? lesionesAfecciones,
     String? estado,
   });
+
+  Future<void> deleteClient({required String id});
 }

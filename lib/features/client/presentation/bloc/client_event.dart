@@ -86,3 +86,13 @@ class UpdateClientEvent extends ClientEvent {
         estado,
       ];
 }
+
+class DeleteClientEvent extends ClientEvent {
+  final String id;
+
+  const DeleteClientEvent({required this.id});
+
+  @override
+  List<Object?> get props => [id];
+}
+

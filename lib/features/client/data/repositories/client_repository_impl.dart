@@ -98,4 +98,9 @@ class ClientRepositoryImpl implements ClientRepository {
 
     return _parseCliente(response.data);
   }
+
+  @override
+  Future<void> deleteClient({required String id}) async {
+    await remoteDataSource.deleteClient(id);
+  }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../../shared/widgets/app_logo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/auth_bloc.dart';
@@ -67,13 +69,13 @@ class _AuthPageState extends State<AuthPage> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.fitness_center, size: 56),
+                          const AppLogo(size: 72),
                           const SizedBox(height: 12),
-                          Text(
+                          /* Text(
                             'Gestión de Gimnasio',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.headlineSmall,
-                          ),
+                          ), */
                           const SizedBox(height: 8),
                           Text(
                             'Inicie sesión para continuar',

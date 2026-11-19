@@ -46,6 +46,20 @@ class ClientController {
     }
   }
 
+  static async deleteClient(req, res, next) {
+    try {
+      const resultado = await ClientService.deleteClient(req.params.id);
+
+      return ResponseUtil.success(
+        res,
+        resultado,
+        'Cliente y sus datos asociados eliminados correctamente.'
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async updateClient(req, res, next) {
     try {
       const cliente = await ClientService.updateClient(

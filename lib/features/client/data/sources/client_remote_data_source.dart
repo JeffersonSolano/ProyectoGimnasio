@@ -28,4 +28,9 @@ class ClientRemoteDataSource {
   Future<ApiResponse> updateClient(String id, Map<String, dynamic> payload) {
     return apiClient.put('${ApiConstants.clientes}/$id', payload);
   }
+
+  // DELETE /api/clientes/:id (solo administrador)
+  Future<ApiResponse> deleteClient(String id) {
+    return apiClient.delete('${ApiConstants.clientes}/$id');
+  }
 }
