@@ -25,4 +25,5 @@ class ApiConstants {
   static const String usuarios = '/api/usuarios';
   static const String clientes = '/api/clientes';
   static const String health = '/api/health';
+  static const String tiposClase = '/api/tipos-clase';
 }
