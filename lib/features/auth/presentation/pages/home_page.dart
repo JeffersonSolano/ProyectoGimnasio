@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../shared/widgets/module_placeholder.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../inventory/presentation/pages/inventory_home_page.dart';
+import '../../../client/presentation/pages/client_page.dart';
+import '../../../class_type/presentation/pages/class_type_page.dart';
+
 import '../../../user/presentation/pages/user_page.dart';
 import '../../../physical_progress/presentation/pages/my_progress_page.dart';
 import '../../../physical_progress/presentation/pages/physical_progress_page.dart';
@@ -16,6 +19,7 @@ import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../widgets/role_menu.dart';
+import '../../../../shared/widgets/app_logo.dart';
 
 class HomePage extends StatefulWidget {
   final AuthUser user;
@@ -63,13 +67,7 @@ class _HomePageState extends State<HomePage> {
           appBar: AppBar(
             backgroundColor: AppColors.sidebar,
             foregroundColor: Colors.white,
-            title: const Row(
-              children: [
-                Icon(Icons.fitness_center, color: AppColors.primary),
-                SizedBox(width: 10),
-                Text('GYM'),
-              ],
-            ),
+            title: const AppLogo(size: 32),
           ),
           drawer: Drawer(
             backgroundColor: AppColors.sidebar,
@@ -94,21 +92,7 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 24),
 
             // Logo
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.fitness_center, color: AppColors.primary, size: 30),
-                SizedBox(width: 10),
-                Text(
-                  'GYM',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+            const Center(child: AppLogo(size: 96)),
 
             const SizedBox(height: 32),
 
@@ -204,13 +188,19 @@ class _HomePageState extends State<HomePage> {
 
   // ===================== CONTENIDO =====================
 
-  Widget _buildContent() {
+   Widget _buildContent() {
     switch (_selectedKey) {
       case 'users':
         return const UserPage();
+      case 'clients':
+        return const ClientPage();
       case 'inventory':
         return const InventoryHomePage();
         
+
+      // Módulo de clases: tipos de clase (HU-12)
+      case 'class_types':
+        return const ClassTypePage();
 
       // Módulo 3: progreso físico y portal del cliente
       case 'progress':

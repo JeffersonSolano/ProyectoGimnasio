@@ -13,5 +13,7 @@ router.use(AuthorizationMiddleware.requirePermission('users.manage'));
 
 router.get('/', UserController.listEmployees);
 router.post('/', ValidationMiddleware.validateEmployee, UserController.createEmployee);
+router.patch('/:id/estado', UserController.updateUserStatus);
+router.post('/:id/restablecer-password', UserController.resetUserPassword);
 
 module.exports = router;

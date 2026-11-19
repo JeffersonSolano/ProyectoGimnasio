@@ -37,8 +37,13 @@ class _RepositorioFalso implements PhysicalProgressRepository {
         .toList();
   }
 
+  bool recientesFalla = false;
+
   @override
-  Future<List<ProgressClientSummary>> clientesRecientes() async => recientes;
+  Future<List<ProgressClientSummary>> clientesRecientes() async {
+    if (recientesFalla) throw Exception('Sin conexión');
+    return recientes;
+  }
 
   @override
   Future<ProgressChartData> obtenerGrafica(String clienteId) async => grafica!;
@@ -454,17 +459,10 @@ void main() {
 
     _RepositorioFalso repoConClientes() => _RepositorioFalso()
       ..clientes = const [maria, pedro]
-      ..recientes = [
-        ProgressClientSummary(
-          id: 'p1',
-          codigoCliente: '30000010',
-          nombre: 'Pedro',
-          apellidos: 'Mora',
-          estado: 'inactivo',
-          ultimaRevision: DateTime(2026, 11, 10),
-        ),
-      ]
       ..historial = ProgressHistory(cliente: maria, revisiones: const []);
+
+    // Al abrir la pantalla se pide la lista completa (búsqueda vacía)
+    const cargaInicial = [''];
 
     Future<void> abrir(WidgetTester tester, _RepositorioFalso repo) async {
       _pantallaGrande(tester);
@@ -485,16 +483,118 @@ void main() {
       expect(find.text('Buscar cliente por nombre o código'), findsOneWidget);
     });
 
-    testWidgets('muestra los clientes revisados recientemente', (tester) async {
-      await abrir(tester, repoConClientes());
+    testWidgets('al abrir muestra la lista de todos los clientes', (
+      tester,
+    ) async {
+      final repo = repoConClientes();
+      await abrir(tester, repo);
+
+      expect(repo.busquedas, cargaInicial);
+      expect(find.text('2 clientes registrados'), findsOneWidget);
+      expect(find.text('María Zúñiga'), findsOneWidget);
+      expect(find.text('Pedro Mora'), findsOneWidget);
+      expect(find.text('Inactivo'), findsOneWidget);
+    });
+
+    testWidgets('muestra arriba los revisados recientemente por ti', (
+      tester,
+    ) async {
+      final repo = repoConClientes()
+        ..recientes = [
+          ProgressClientSummary(
+            id: 'p1',
+            codigoCliente: '30000010',
+            nombre: 'Pedro',
+            apellidos: 'Mora',
+            estado: 'inactivo',
+            ultimaRevision: DateTime(2026, 11, 10),
+          ),
+        ];
+      await abrir(tester, repo);
 
       expect(find.text('Revisados recientemente por ti'), findsOneWidget);
-      expect(find.text('Pedro Mora'), findsOneWidget);
       expect(
         find.textContaining('Última revisión: 10/11/2026'),
         findsOneWidget,
       );
-      expect(find.text('Inactivo'), findsOneWidget);
+      // Aparece en los recientes y también en la lista completa
+      expect(find.text('Pedro Mora'), findsNWidgets(2));
+      expect(find.text('2 clientes registrados'), findsOneWidget);
+
+      // Los recientes van antes que la lista completa
+      final yRecientes = tester
+          .getTopLeft(find.text('Revisados recientemente por ti'))
+          .dy;
+      final yTodos = tester.getTopLeft(find.text('2 clientes registrados')).dy;
+      expect(yRecientes, lessThan(yTodos));
+    });
+
+    testWidgets('sin recientes no se muestra esa sección', (tester) async {
+      await abrir(tester, repoConClientes());
+
+      expect(find.text('Revisados recientemente por ti'), findsNothing);
+      expect(find.text('2 clientes registrados'), findsOneWidget);
+    });
+
+    testWidgets('si fallan los recientes, la lista se muestra igual', (
+      tester,
+    ) async {
+      final repo = repoConClientes()..recientesFalla = true;
+      await abrir(tester, repo);
+
+      expect(find.text('Revisados recientemente por ti'), findsNothing);
+      expect(find.text('2 clientes registrados'), findsOneWidget);
+      expect(
+        find.text('No se pudo cargar la lista de clientes.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('sin clientes registrados', (tester) async {
+      await abrir(tester, _RepositorioFalso());
+
+      expect(find.text('Todavía no hay clientes registrados.'), findsOneWidget);
+    });
+
+    testWidgets('elegir un cliente de la lista y volver', (tester) async {
+      final repo = repoConClientes();
+      await abrir(tester, repo);
+
+      await tester.tap(find.text('María Zúñiga'));
+      await tester.pumpAndSettle();
+
+      expect(repo.historialPedido, 'm1');
+      expect(find.text('Nueva revisión'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(find.byTooltip('Volver a la lista de clientes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 clientes registrados'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('cliente inactivo: no se puede registrar una revisión', (
+      tester,
+    ) async {
+      final repo = repoConClientes()
+        ..historial = ProgressHistory(cliente: pedro, revisiones: const []);
+      await abrir(tester, repo);
+
+      await tester.tap(find.text('Pedro Mora'));
+      await tester.pumpAndSettle();
+
+      final boton = tester.widget<ElevatedButton>(
+        find.ancestor(
+          of: find.text('Nueva revisión'),
+          matching: find.bySubtype<ElevatedButton>(),
+        ),
+      );
+      expect(boton.onPressed, isNull);
+      expect(
+        find.text('Los clientes inactivos no pueden tener revisiones nuevas.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('buscar por nombre y abrir el historial', (tester) async {
@@ -505,7 +605,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(repo.busquedas, ['mar']);
+      expect(repo.busquedas, [...cargaInicial, 'mar']);
       expect(find.text('1 cliente encontrado'), findsOneWidget);
       expect(find.text('María Zúñiga'), findsOneWidget);
 
@@ -532,7 +632,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(repo.busquedas, ['mari']);
+      expect(repo.busquedas, [...cargaInicial, 'mari']);
     });
 
     testWidgets('un solo carácter no busca', (tester) async {
@@ -543,7 +643,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(repo.busquedas, isEmpty);
+      expect(repo.busquedas, cargaInicial);
     });
 
     testWidgets('búsqueda por código sin resultados', (tester) async {
@@ -561,7 +661,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Limpiar búsqueda'));
       await tester.pumpAndSettle();
-      expect(find.text('Revisados recientemente por ti'), findsOneWidget);
+      expect(find.text('2 clientes registrados'), findsOneWidget);
     });
   });
 }

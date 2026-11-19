@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/portal_entity.dart';
 import '../portal_format.dart';
+import '../../../../shared/widgets/app_logo.dart';
 
 // Tarjeta con título e ícono, en el estilo de las demás pantallas
 class PortalSectionCard extends StatelessWidget {
@@ -311,15 +312,9 @@ class PaymentReceiptView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Row(
-          children: [
-            Icon(Icons.fitness_center, color: AppColors.primary),
-            SizedBox(width: 8),
-            Text(
-              'GYM',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ],
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: AppLogo(size: 40),
         ),
         const SizedBox(height: 4),
         const Text(

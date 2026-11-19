@@ -170,7 +170,7 @@ async function ejecutar() {
   await crearSuscripcion(clienteVencida, plan, -35, -5);
   await crearSuscripcion(clienteUltimoDia, plan, -30, 0);
 
-  const ruta = (cliente, sufijo = "") => `/clientes/${cliente._id}${sufijo}`;
+  const ruta = (cliente, sufijo = "") => `/portal/clientes/${cliente._id}${sufijo}`;
 
   await prueba("membresía vigente con fecha de vencimiento", async () => {
     const r = await peticion(
@@ -226,8 +226,9 @@ async function ejecutar() {
     const pagos = await peticion(ruta(clienteVencida, "/pagos"), usuarioVencida);
     assert.equal(pagos.status, 200);
 
+    // El progreso físico sigue en /clientes/:id/progreso
     const progreso = await peticion(
-      ruta(clienteVencida, "/progreso"), usuarioVencida
+      `/clientes/${clienteVencida._id}/progreso`, usuarioVencida
     );
     assert.equal(progreso.status, 200, progreso.body.message);
 
@@ -360,11 +361,11 @@ async function ejecutar() {
   await prueba("cliente inexistente (404) e identificador inválido (400)", async () => {
     const inexistente = new mongoose.Types.ObjectId();
     assert.equal(
-      (await peticion(`/clientes/${inexistente}/pagos`, administrador)).status,
+      (await peticion(`/portal/clientes/${inexistente}/pagos`, administrador)).status,
       404
     );
     assert.equal(
-      (await peticion("/clientes/no-valido/pagos", administrador)).status,
+      (await peticion("/portal/clientes/no-valido/pagos", administrador)).status,
       400
     );
   });
@@ -402,10 +403,23 @@ async function ejecutar() {
     });
     assert.equal(r.status, 401);
 
-    const r2 = await fetch(`${baseUrl}/clientes/${clienteVigente._id}`, {
+    const r2 = await fetch(`${baseUrl}/portal/clientes/${clienteVigente._id}`, {
       headers: { "X-Usuario-Id": usuarioVigente._id.toString() }
     });
     assert.equal(r2.status, 401, "el encabezado temporal ya no se acepta");
+  });
+
+  // /api/clientes/:id ahora es del módulo de clientes (HU-05):
+  // el portal usa /api/portal/clientes/:id y el cliente no entra por ahí
+  await prueba("la ruta /clientes/:id es del módulo de clientes", async () => {
+    const r = await peticion(`/clientes/${clienteVigente._id}`, usuarioVigente);
+    assert.equal(r.status, 403);
+    assert.equal(r.body.data, undefined);
+
+    const portal = await peticion(
+      `/portal/clientes/${clienteVigente._id}`, usuarioVigente
+    );
+    assert.equal(portal.status, 200);
   });
 }
 

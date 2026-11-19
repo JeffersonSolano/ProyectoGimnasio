@@ -14,4 +14,20 @@ class UserRemoteDataSource {
   Future<ApiResponse> createEmployee(Map<String, dynamic> payload) {
     return apiClient.post(ApiConstants.usuarios, payload);
   }
+
+  // PATCH /api/usuarios/:id/estado
+  Future<ApiResponse> updateUserStatus(String id, bool activo) {
+    return apiClient.patch(
+      '${ApiConstants.usuarios}/$id/estado',
+      {'activo': activo},
+    );
+  }
+
+  // POST /api/usuarios/:id/restablecer-password
+  Future<ApiResponse> resetPassword(String id, String password) {
+    return apiClient.post(
+      '${ApiConstants.usuarios}/$id/restablecer-password',
+      {'password': password},
+    );
+  }
 }

@@ -3,6 +3,7 @@ const cors = require('cors');
 const ErrorMiddleware = require('./middleware/error/error.middleware');
 const authRoutes = require('./routes/auth/auth.routes');
 const userRoutes = require('./routes/user/user.routes');
+const clientRoutes = require('./routes/client/client.routes');
 
 // Rutas del módulo de inventario (categorías de productos)
 const productCategoryRoutes = require(
@@ -18,6 +19,7 @@ const physicalProgressRoutes = require(
   './routes/physical_progress/physical_progress.routes'
 );
 const portalRoutes = require('./routes/portal/portal.routes');
+const classTypeRoutes = require('./routes/class_type/class_type.routes');
 
 // Crear la aplicación Express
 const app = express();
@@ -49,7 +51,7 @@ app.use('/api/auth', authRoutes);
 
 // Usuarios/empleados (HU-01)
 app.use('/api/usuarios', userRoutes);
-
+app.use('/api/clientes', clientRoutes);
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
 
@@ -60,6 +62,9 @@ app.use('/api', physicalProgressRoutes);
 
 // Módulo 3: Portal del cliente y solicitudes de pago
 app.use('/api', portalRoutes);
+
+// Módulo de clases: tipos de clase (HU-12)
+app.use('/api/tipos-clase', classTypeRoutes);
 
 // Aquí los demás integrantes registren sus rutas.
 

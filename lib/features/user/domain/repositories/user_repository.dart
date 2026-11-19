@@ -10,4 +10,8 @@ abstract class UserRepository {
     required String password,
     required String rol,
   });
+
+  Future<void> updateUserStatus({required String id, required bool activo});
+
+  Future<String?> resetPassword({required String id, required String password});
 }

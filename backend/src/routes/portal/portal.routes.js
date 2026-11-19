@@ -29,42 +29,42 @@ router.get(
 );
 
 router.get(
-  "/clientes/:clienteId",
+  "/portal/clientes/:clienteId",
   identificar,
   lectura,
   PortalController.obtenerPerfil
 );
 
 router.get(
-  "/clientes/:clienteId/suscripciones",
+  "/portal/clientes/:clienteId/suscripciones",
   identificar,
   lectura,
   PortalController.obtenerSuscripciones
 );
 
 router.get(
-  "/clientes/:clienteId/pagos",
+  "/portal/clientes/:clienteId/pagos",
   identificar,
   lectura,
   PortalController.obtenerPagos
 );
 
 router.get(
-  "/clientes/:clienteId/solicitudes",
+  "/portal/clientes/:clienteId/solicitudes",
   identificar,
   lectura,
   PortalController.obtenerSolicitudes
 );
 
 router.get(
-  "/clientes/:clienteId/solicitudes/opciones",
+  "/portal/clientes/:clienteId/solicitudes/opciones",
   identificar,
   soloCliente,
   PortalController.obtenerOpcionesSolicitud
 );
 
 router.post(
-  "/clientes/:clienteId/solicitudes",
+  "/portal/clientes/:clienteId/solicitudes",
   identificar,
   soloCliente,
   UploadMiddleware.comprobante,

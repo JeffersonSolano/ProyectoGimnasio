@@ -520,6 +520,46 @@ async function ejecutar() {
     assert.equal(r.status, 400);
   });
 
+  await prueba("sin texto devuelve la lista de clientes (solo resumen)", async () => {
+    for (const texto of ["", "   "]) {
+      const r = await buscar(texto, entrenador);
+      assert.equal(r.status, 200, r.body.message);
+      assert.ok(r.body.data.some((c) => c._id === clienteMaria._id.toString()));
+      for (const c of r.body.data) {
+        assert.deepEqual(
+          Object.keys(c).sort(),
+          ["_id", "apellidos", "codigoCliente", "estado", "nombre"]
+        );
+      }
+    }
+    // Sin el parámetro buscar también lista
+    const sinParametro = await peticion("GET", "/progreso/clientes", entrenador);
+    assert.equal(sinParametro.status, 200, sinParametro.body.message);
+
+    assert.equal((await buscar("", usuarioCliente)).status, 403);
+    assert.equal((await buscar("", recepcionista)).status, 403);
+  });
+
+  await prueba("no se registran revisiones a clientes inactivos (400)", async () => {
+    const usuarioInactivo = await crearUsuario("cliente");
+    const inactivo = await crearCliente(usuarioInactivo);
+    await Client.updateOne({ _id: inactivo._id }, { estado: "inactivo" });
+
+    const r = await peticion(
+      "POST", `/clientes/${inactivo._id}/progreso`, entrenador, { peso: 70 }
+    );
+    assert.equal(r.status, 400);
+    assert.match(r.body.message, /inactivos/);
+    assert.equal(await ProgressReview.countDocuments({ clienteId: inactivo._id }), 0);
+
+    // Su historial se puede seguir consultando
+    const historial = await peticion(
+      "GET", `/clientes/${inactivo._id}/progreso`, entrenador
+    );
+    assert.equal(historial.status, 200, historial.body.message);
+    assert.equal(historial.body.data.cliente.estado, "inactivo");
+  });
+
   await prueba("solo el personal puede buscar clientes", async () => {
     assert.equal((await buscar(sufijo, usuarioCliente)).status, 403);
     assert.equal((await buscar(sufijo, recepcionista)).status, 403);

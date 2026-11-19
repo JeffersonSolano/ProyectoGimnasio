@@ -7,7 +7,9 @@
     "start": "node src/server.js",
     "test": "node tests/test-model-references.js",
     "test:e2e": "node tests/test-hu01-hu03.js",
-    "test:integracion": "node tests/test-integracion-categorias.js"
+    "test:integracion": "node tests/test-integracion-categorias.js",
+    "test:hu0406": "node tests/test-hu04-hu06.js",
+    "test:hu07": "node tests/test-hu07.js"
   },
   "keywords": [],
   "author": "",
