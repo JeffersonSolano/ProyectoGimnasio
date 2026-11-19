@@ -20,6 +20,7 @@ const portalRoutes = require('./routes/portal/portal.routes');
 //hu12
 const classTypeRoutes = require('./routes/class_type/class_type.routes');
 
+
 // Crear la aplicación Express
 const app = express();
 
@@ -35,6 +36,7 @@ app.use(express.json());
 
 // Módulo de clases: tipos de clase (HU-12)
 app.use('/api/tipos-clase', classTypeRoutes);
+
 // Ruta para comprobar el funcionamiento de la API
 app.get('/api/health', (req, res) => {
   res.status(200).json({
