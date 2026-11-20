@@ -11,6 +11,14 @@ const productCategoryRoutes = require(
   './routes/inventory/product_category.routes'
 );
 
+// Rutas del módulo de inventario (productos)
+const productRoutes = require(
+  './routes/inventory/product.routes'
+);
+// Rutas del módulo de ventas
+const saleRoutes = require(
+  './routes/inventory/sale.routes'
+);
 // Rutas del módulo 3
 const physicalProgressRoutes = require(
   './routes/physical_progress/physical_progress.routes'
@@ -52,6 +60,10 @@ app.use('/api/clientes', clientRoutes);
 // Módulo de inventario: categorías de productos
 app.use('/api/categorias', productCategoryRoutes);
 
+// Módulo de inventario: productos
+app.use('/api/productos', productRoutes);
+// Módulo de ventas
+app.use('/api/ventas', saleRoutes);
 // Módulo 3: Revisiones de progreso físico
 app.use('/api', physicalProgressRoutes);
 
