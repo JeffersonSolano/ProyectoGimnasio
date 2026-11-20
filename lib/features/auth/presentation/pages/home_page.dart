@@ -20,6 +20,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../widgets/role_menu.dart';
 import '../../../../shared/widgets/app_logo.dart';
+import '../../../class_schedule/presentation/pages/class_schedule_page.dart';
 
 class HomePage extends StatefulWidget {
   final AuthUser user;
@@ -200,6 +201,8 @@ class _HomePageState extends State<HomePage> {
       // Módulo de clases: tipos de clase (HU-12)
       case 'class_types':
         return const ClassTypePage();
+        case 'schedules':
+        return const ClassSchedulePage();
 
       // Módulo 3: progreso físico y portal del cliente
       case 'progress':
