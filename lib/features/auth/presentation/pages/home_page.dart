@@ -3,10 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../shared/widgets/module_placeholder.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../inventory/presentation/pages/inventory_home_page.dart';
+import '../../../inventory/presentation/pages/sale_page.dart';
 import '../../../client/presentation/pages/client_page.dart';
 import '../../../class_type/presentation/pages/class_type_page.dart';
 
-import '../../../inventory/presentation/pages/product_category_page.dart';
 import '../../../user/presentation/pages/user_page.dart';
 import '../../../physical_progress/presentation/pages/my_progress_page.dart';
 import '../../../physical_progress/presentation/pages/physical_progress_page.dart';
@@ -195,7 +196,10 @@ class _HomePageState extends State<HomePage> {
       case 'clients':
         return const ClientPage();
       case 'inventory':
-        return const ProductCategoryPage();
+        return const InventoryHomePage();
+      case 'sales':
+         return const SalePage();
+        
 
       // Módulo de clases: tipos de clase (HU-12)
       case 'class_types':
