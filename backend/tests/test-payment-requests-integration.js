@@ -192,6 +192,10 @@ async function ejecutar() {
     assert.equal(r.body.data.membresia.estado, "sin_membresia");
     assert.equal(r.body.data.solicitudPendiente, null);
     assert.deepEqual(r.body.data.metodosPago, ["sinpe", "transferencia"]);
+    // Datos de pago del gimnasio para mostrar antes de enviar (HU-09)
+    const pago = r.body.data.datosPago;
+    assert.ok(pago.sinpe.numero && pago.sinpe.titular);
+    assert.ok(pago.transferencia.cuentaIban && pago.transferencia.banco);
     assert.deepEqual(r.body.data.formatos, ["jpg", "png", "pdf"]);
     assert.equal(r.body.data.tamanoMaximoMB, 5);
 

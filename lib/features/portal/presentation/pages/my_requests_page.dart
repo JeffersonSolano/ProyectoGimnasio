@@ -9,6 +9,7 @@ import '../portal_session.dart';
 import '../widgets/comprobante_adjunto_dialog.dart';
 import '../widgets/portal_card.dart';
 import '../widgets/portal_loader.dart';
+import 'request_membership_page.dart';
 
 // Pantalla: Mis solicitudes de renovación
 class MyRequestsPage extends StatefulWidget {
@@ -72,12 +73,35 @@ class _MyRequestsPageState extends State<MyRequestsPage>
     );
   }
 
+  // Cambia para volver a cargar después de enviar una solicitud
+  int _version = 0;
+
+  Future<void> _nuevaSolicitud() async {
+    final enviada = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RequestMembershipPage(
+          clienteId: clienteId,
+          repositorio: widget.repositorio,
+        ),
+      ),
+    );
+    if (enviada == true && mounted) setState(() => _version++);
+  }
+
+  Widget _botonNueva() => ElevatedButton.icon(
+    onPressed: _nuevaSolicitud,
+    icon: const Icon(Icons.add),
+    label: const Text('Nueva solicitud'),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ProgressLayout(
       titulo: 'Mis solicitudes',
-      subtitulo: 'Solicitudes de renovación que enviaste y su estado.',
+      subtitulo: 'Solicitudes de membresía que enviaste y su estado.',
       child: PortalLoader<RequestsInfo>(
+        key: ValueKey(_version),
         cargar: _cargar,
         mensajeError: 'No se pudieron cargar tus solicitudes.',
         builder: (context, datos) => _contenido(datos),
@@ -89,11 +113,18 @@ class _MyRequestsPageState extends State<MyRequestsPage>
     final todas = datos.solicitudes;
 
     if (todas.isEmpty) {
-      return const Center(
-        child: Text(
-          'Todavía no has enviado solicitudes de renovación.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary),
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Todavía no has enviado solicitudes.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            _botonNueva(),
+          ],
         ),
       );
     }
@@ -106,6 +137,8 @@ class _MyRequestsPageState extends State<MyRequestsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _botonNueva(),
+        const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -172,6 +205,12 @@ class _MyRequestsPageState extends State<MyRequestsPage>
                   ),
                 ),
                 EstadoSolicitudEtiqueta(s.estado),
+                PortalEtiqueta(
+                  s.tipo == TipoSolicitud.inicio
+                      ? 'Inicio de membresía'
+                      : 'Renovación',
+                  AppColors.textSecondary,
+                ),
               ],
             ),
             const SizedBox(height: 12),

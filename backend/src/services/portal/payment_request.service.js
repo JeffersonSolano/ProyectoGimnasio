@@ -8,6 +8,7 @@ const PaymentRequest = require(
 
 const PortalService = require("./portal.service");
 const ComprobanteStorage = require("./comprobante.storage");
+const PaymentInfo = require("../../config/payment_info");
 
 const {
   crearError,
@@ -75,6 +76,7 @@ PaymentRequestService.obtenerOpciones = async function (
       }
       : null,
     metodosPago: METODOS_PAGO,
+    datosPago: PaymentInfo.datos,
     formatos: ComprobanteStorage.FORMATOS,
     tamanoMaximoMB: ComprobanteStorage.TAMANO_MAXIMO / (1024 * 1024)
   };

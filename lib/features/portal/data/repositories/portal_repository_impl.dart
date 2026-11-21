@@ -16,6 +16,23 @@ class PortalRepositoryImpl implements PortalRepository {
       _remoto.obtenerHorarios();
 
   @override
+  Future<OpcionesSolicitud> obtenerOpcionesSolicitud(String clienteId) =>
+      _remoto.obtenerOpcionesSolicitud(clienteId);
+
+  @override
+  Future<RenewalRequest> crearSolicitud(
+    String clienteId, {
+    required String planId,
+    required String metodoPago,
+    required ArchivoComprobante archivo,
+  }) => _remoto.crearSolicitud(
+    clienteId,
+    planId: planId,
+    metodoPago: metodoPago,
+    archivo: archivo,
+  );
+
+  @override
   Future<ClientProfile> obtenerPerfil(String clienteId) =>
       _remoto.obtenerPerfil(clienteId);
 

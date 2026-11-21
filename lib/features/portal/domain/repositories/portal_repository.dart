@@ -9,6 +9,16 @@ abstract class PortalRepository {
   // Programación semanal de clases (solo consulta)
   Future<List<ClassScheduleEntity>> obtenerHorarios();
 
+  // HU-09: formulario y envío de una solicitud de membresía
+  Future<OpcionesSolicitud> obtenerOpcionesSolicitud(String clienteId);
+
+  Future<RenewalRequest> crearSolicitud(
+    String clienteId, {
+    required String planId,
+    required String metodoPago,
+    required ArchivoComprobante archivo,
+  });
+
   Future<ClientProfile> obtenerPerfil(String clienteId);
 
   Future<MembershipInfo> obtenerMembresia(String clienteId);

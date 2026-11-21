@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Entidades del portal del cliente (módulo 3, HU-18).
 // Solo lectura: los datos los registra el módulo 1.
 
@@ -151,6 +153,9 @@ class PaymentsInfo {
 
 enum EstadoSolicitud { pendiente, aprobada, rechazada }
 
+// Lo calcula el servidor según el historial de membresías del cliente
+enum TipoSolicitud { inicio, renovacion }
+
 // Solicitud de renovación (sin la dirección del comprobante adjunto)
 class RenewalRequest {
   final String id;
@@ -162,6 +167,7 @@ class RenewalRequest {
   final DateTime? fechaRevision;
   final String? motivoRechazo;
   final bool tieneComprobante;
+  final TipoSolicitud tipo;
 
   const RenewalRequest({
     required this.id,
@@ -173,7 +179,92 @@ class RenewalRequest {
     this.fechaRevision,
     this.motivoRechazo,
     this.tieneComprobante = false,
+    this.tipo = TipoSolicitud.renovacion,
   });
+}
+
+// ---------- HU-09: enviar una solicitud de membresía ----------
+
+class PlanSolicitud {
+  final String id;
+  final String nombre;
+  final String? descripcion;
+  final int duracionMeses;
+  final double precio;
+
+  const PlanSolicitud({
+    required this.id,
+    required this.nombre,
+    required this.duracionMeses,
+    required this.precio,
+    this.descripcion,
+  });
+
+  String get duracion =>
+      '$duracionMeses ${duracionMeses == 1 ? 'mes' : 'meses'}';
+}
+
+// Datos para pagar fuera del sistema (SINPE Móvil o transferencia)
+class DatosPagoGimnasio {
+  final String sinpeNumero;
+  final String sinpeTitular;
+  final String banco;
+  final String cuentaIban;
+  final String cuentaTitular;
+  final String cedulaJuridica;
+
+  const DatosPagoGimnasio({
+    required this.sinpeNumero,
+    required this.sinpeTitular,
+    required this.banco,
+    required this.cuentaIban,
+    required this.cuentaTitular,
+    required this.cedulaJuridica,
+  });
+}
+
+class OpcionesSolicitud {
+  final TipoSolicitud tipo;
+  final EstadoMembresia estadoMembresia;
+  final DateTime? fechaVencimiento;
+  final List<PlanSolicitud> planes;
+  final DateTime? pendienteDesde;
+  final PortalPlan? pendientePlan;
+  final List<String> formatos;
+  final int tamanoMaximoMB;
+  final DatosPagoGimnasio datosPago;
+
+  const OpcionesSolicitud({
+    required this.tipo,
+    required this.estadoMembresia,
+    required this.planes,
+    required this.formatos,
+    required this.tamanoMaximoMB,
+    required this.datosPago,
+    this.fechaVencimiento,
+    this.pendienteDesde,
+    this.pendientePlan,
+  });
+
+  bool get tienePendiente => pendienteDesde != null;
+  int get tamanoMaximoBytes => tamanoMaximoMB * 1024 * 1024;
+}
+
+// Archivo elegido por el cliente (foto o PDF del comprobante)
+class ArchivoComprobante {
+  final String nombre;
+  final Uint8List bytes;
+
+  const ArchivoComprobante({required this.nombre, required this.bytes});
+
+  int get tamano => bytes.length;
+
+  String get extension {
+    final punto = nombre.lastIndexOf('.');
+    return punto < 0 ? '' : nombre.substring(punto + 1).toLowerCase();
+  }
+
+  bool get esPdf => extension == 'pdf';
 }
 
 // Comprobante adjunto a una solicitud: enlace temporal que entrega el

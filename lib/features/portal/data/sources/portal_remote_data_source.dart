@@ -1,3 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../../../../core/errors/auth_exception.dart';
+import '../../../../core/errors/network_exception.dart';
+import '../../../../core/errors/server_exception.dart';
+import '../../../../core/errors/validation_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/session_manager.dart';
 import '../../../class_schedule/data/models/class_schedule_model.dart';
@@ -54,6 +63,85 @@ class PortalRemoteDataSource {
         .whereType<Map>()
         .map((h) => ClassScheduleModel.fromJson(Map<String, dynamic>.from(h)))
         .toList();
+  }
+
+  // HU-09: datos para el formulario de solicitud
+  Future<OpcionesSolicitud> obtenerOpcionesSolicitud(String clienteId) async =>
+      PortalModel.opcionesSolicitud(
+        await _datos('/api/portal/clientes/$clienteId/solicitudes/opciones'),
+      );
+
+  // HU-09: envía plan, método y comprobante (multipart/form-data).
+  // ApiClient solo envía JSON, por eso aquí se arma la petición.
+  Future<RenewalRequest> crearSolicitud(
+    String clienteId, {
+    required String planId,
+    required String metodoPago,
+    required ArchivoComprobante archivo,
+  }) async {
+    final peticion =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse(
+              '${_apiClient.baseUrl}/api/portal/clientes/$clienteId/solicitudes',
+            ),
+          )
+          ..headers['Accept'] = 'application/json'
+          ..fields['planId'] = planId
+          ..fields['metodoPago'] = metodoPago
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'comprobante',
+              archivo.bytes,
+              filename: archivo.nombre,
+            ),
+          );
+
+    final token = SessionManager.token;
+    if (token != null && token.isNotEmpty) {
+      peticion.headers['Authorization'] = 'Bearer $token';
+    }
+
+    final cliente = http.Client();
+    late final http.Response respuesta;
+    try {
+      respuesta = await http.Response.fromStream(
+        await cliente.send(peticion).timeout(const Duration(seconds: 60)),
+      );
+    } on TimeoutException {
+      throw const NetworkException(
+        'El envío tardó demasiado. Revisa tu conexión e inténtalo de nuevo.',
+      );
+    } on http.ClientException {
+      throw const NetworkException();
+    } finally {
+      cliente.close();
+    }
+
+    Map<String, dynamic> json;
+    try {
+      json = jsonDecode(respuesta.body) as Map<String, dynamic>;
+    } catch (_) {
+      json = const {};
+    }
+
+    final codigo = respuesta.statusCode;
+    if (codigo >= 200 && codigo < 300 && json['data'] is Map) {
+      return PortalModel.solicitud(
+        Map<String, dynamic>.from(json['data'] as Map),
+      );
+    }
+
+    final mensaje = json['message']?.toString().isNotEmpty == true
+        ? json['message'].toString()
+        : 'Error del servidor ($codigo)';
+    if (codigo == 401 || codigo == 403) {
+      throw AuthException(mensaje, statusCode: codigo);
+    }
+    if (codigo == 400 || codigo == 409 || codigo == 413 || codigo == 422) {
+      throw ValidationException(mensaje, statusCode: codigo);
+    }
+    throw ServerException(mensaje, statusCode: codigo);
   }
 
   Future<ClientProfile> obtenerPerfil(String clienteId) async =>

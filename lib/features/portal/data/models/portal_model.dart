@@ -154,27 +154,75 @@ class PortalModel {
     );
   }
 
+  static TipoSolicitud tipoSolicitud(String? valor) =>
+      valor == 'inicio' ? TipoSolicitud.inicio : TipoSolicitud.renovacion;
+
+  static RenewalRequest solicitud(Map<String, dynamic> s) {
+    return RenewalRequest(
+      id: s['_id']?.toString() ?? '',
+      fechaSolicitud: fechaHora(s['fechaSolicitud'])!,
+      plan: plan(s['plan']),
+      monto: monto(s['monto']),
+      metodoPago: s['metodoPago']?.toString() ?? '',
+      estado: estadoSolicitud(s['estado']?.toString()),
+      fechaRevision: fechaHora(s['fechaRevision']),
+      motivoRechazo: _texto(s['motivoRechazo']),
+      tieneComprobante: s['tieneComprobante'] == true,
+      tipo: tipoSolicitud(s['tipo']?.toString()),
+    );
+  }
+
   static RequestsInfo solicitudes(Map<String, dynamic> json) {
     final lista = (json['solicitudes'] as List?) ?? const [];
 
     return RequestsInfo(
       cliente: cliente(json['cliente'] as Map<String, dynamic>),
-      solicitudes: lista
+      solicitudes: lista.cast<Map<String, dynamic>>().map(solicitud).toList(),
+    );
+  }
+
+  static OpcionesSolicitud opcionesSolicitud(Map<String, dynamic> json) {
+    final m = (json['membresia'] as Map<String, dynamic>?) ?? const {};
+    final pendiente = json['solicitudPendiente'] as Map<String, dynamic>?;
+    final pago = (json['datosPago'] as Map<String, dynamic>?) ?? const {};
+    final sinpe = (pago['sinpe'] as Map<String, dynamic>?) ?? const {};
+    final cuenta =
+        (pago['transferencia'] as Map<String, dynamic>?) ?? const {};
+    String dato(Map<String, dynamic> d, String clave) =>
+        d[clave]?.toString() ?? '';
+
+    return OpcionesSolicitud(
+      tipo: tipoSolicitud(json['tipo']?.toString()),
+      estadoMembresia: estadoMembresia(m['estado']?.toString()),
+      fechaVencimiento: fechaCalendario(m['fechaVencimiento']),
+      planes: ((json['planes'] as List?) ?? const [])
           .cast<Map<String, dynamic>>()
           .map(
-            (s) => RenewalRequest(
-              id: s['_id']?.toString() ?? '',
-              fechaSolicitud: fechaHora(s['fechaSolicitud'])!,
-              plan: plan(s['plan']),
-              monto: monto(s['monto']),
-              metodoPago: s['metodoPago']?.toString() ?? '',
-              estado: estadoSolicitud(s['estado']?.toString()),
-              fechaRevision: fechaHora(s['fechaRevision']),
-              motivoRechazo: _texto(s['motivoRechazo']),
-              tieneComprobante: s['tieneComprobante'] == true,
+            (p) => PlanSolicitud(
+              id: p['_id']?.toString() ?? '',
+              nombre: p['nombre']?.toString() ?? 'Plan',
+              descripcion: _texto(p['descripcion']),
+              duracionMeses: (p['duracionMeses'] as num?)?.toInt() ?? 0,
+              precio: monto(p['precio']),
             ),
           )
           .toList(),
+      pendienteDesde: pendiente == null
+          ? null
+          : fechaHora(pendiente['fechaSolicitud']),
+      pendientePlan: pendiente == null ? null : plan(pendiente['plan']),
+      formatos: ((json['formatos'] as List?) ?? const ['jpg', 'png', 'pdf'])
+          .map((f) => f.toString())
+          .toList(),
+      tamanoMaximoMB: (json['tamanoMaximoMB'] as num?)?.toInt() ?? 5,
+      datosPago: DatosPagoGimnasio(
+        sinpeNumero: dato(sinpe, 'numero'),
+        sinpeTitular: dato(sinpe, 'titular'),
+        banco: dato(cuenta, 'banco'),
+        cuentaIban: dato(cuenta, 'cuentaIban'),
+        cuentaTitular: dato(cuenta, 'titular'),
+        cedulaJuridica: dato(cuenta, 'cedulaJuridica'),
+      ),
     );
   }
 }

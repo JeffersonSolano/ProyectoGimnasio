@@ -13,6 +13,7 @@ import '../domain/usecases/get_portal_usecase.dart';
 mixin PortalSessionMixin<T extends StatefulWidget> on State<T> {
   ApiClient? _apiClient;
   late final GetPortalUseCase portal;
+  late final PortalRepository repositorioPortal;
 
   // Cliente de la sesión (o el indicado para pruebas)
   String clienteId = '';
@@ -21,15 +22,15 @@ mixin PortalSessionMixin<T extends StatefulWidget> on State<T> {
     this.clienteId = clienteId ?? '';
 
     if (repositorio != null) {
-      portal = GetPortalUseCase(repositorio);
-      return;
+      repositorioPortal = repositorio;
+    } else {
+      final apiClient = ProgressSession.crearApiClient();
+      _apiClient = apiClient;
+      repositorioPortal = PortalRepositoryImpl(
+        PortalRemoteDataSource(apiClient),
+      );
     }
-
-    final apiClient = ProgressSession.crearApiClient();
-    _apiClient = apiClient;
-    portal = GetPortalUseCase(
-      PortalRepositoryImpl(PortalRemoteDataSource(apiClient)),
-    );
+    portal = GetPortalUseCase(repositorioPortal);
   }
 
   // Obtiene el cliente de la sesión si todavía no se conoce

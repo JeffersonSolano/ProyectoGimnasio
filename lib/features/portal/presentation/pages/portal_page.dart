@@ -14,6 +14,7 @@ import 'my_profile_page.dart';
 import 'my_receipts_page.dart';
 import 'my_requests_page.dart';
 import 'my_schedule_page.dart';
+import 'request_membership_page.dart';
 
 // Pantalla: Inicio del portal del cliente (HU-18)
 class PortalPage extends StatefulWidget {
@@ -53,12 +54,29 @@ class _PortalPageState extends State<PortalPage> with PortalSessionMixin {
     Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
   }
 
+  // Cambia para volver a cargar después de enviar una solicitud
+  int _version = 0;
+
+  Future<void> _solicitar() async {
+    final enviada = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RequestMembershipPage(
+          clienteId: clienteId,
+          repositorio: widget.repositorio,
+        ),
+      ),
+    );
+    if (enviada == true && mounted) setState(() => _version++);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ProgressLayout(
       titulo: 'Mi portal',
       subtitulo: 'Consulta tu membresía, tus pagos y tu progreso.',
       child: PortalLoader<_Resumen>(
+        key: ValueKey(_version),
         cargar: _cargar,
         mensajeError: 'No se pudo cargar tu información.',
         builder: (context, datos) => _contenido(datos),
@@ -149,6 +167,14 @@ class _PortalPageState extends State<PortalPage> with PortalSessionMixin {
           spacing: 12,
           runSpacing: 12,
           children: [
+            _acceso(
+              Icons.autorenew,
+              membresia.membresia.estado == EstadoMembresia.sinMembresia
+                  ? 'Solicitar membresía'
+                  : 'Renovar membresía',
+              'Plan y comprobante de pago',
+              _solicitar,
+            ),
             _acceso(
               Icons.person_outline,
               'Mi perfil',
