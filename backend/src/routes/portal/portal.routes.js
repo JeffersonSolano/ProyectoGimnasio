@@ -10,6 +10,10 @@ const ProgressAuthMiddleware = require(
 
 const UploadMiddleware = require("../../middleware/upload/upload.middleware");
 
+const AuthorizationMiddleware = require(
+  "../../middleware/authorization/authorization.middleware"
+);
+
 const router = express.Router();
 
 const identificar = ProgressAuthMiddleware.identificarUsuario;
@@ -21,6 +25,15 @@ const lectura = ProgressAuthMiddleware.permitirRoles(
 );
 
 const soloCliente = ProgressAuthMiddleware.permitirRoles("cliente");
+
+const verHorarios = AuthorizationMiddleware.requirePermission("schedule.view");
+
+router.get(
+  "/portal/horarios",
+  identificar,
+  verHorarios,
+  PortalController.obtenerHorarios
+);
 
 router.get(
   "/portal/mi-cliente",

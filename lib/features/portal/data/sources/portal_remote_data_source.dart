@@ -1,5 +1,7 @@
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/session_manager.dart';
+import '../../../class_schedule/data/models/class_schedule_model.dart';
+import '../../../class_schedule/domain/entities/class_schedule_entity.dart';
 import '../../domain/entities/portal_entity.dart';
 import '../models/portal_model.dart';
 
@@ -39,6 +41,19 @@ class PortalRemoteDataSource {
       throw const FormatException('La API no devolvió datos válidos.');
     }
     return datos;
+  }
+
+  // HU-16: programación semanal (solo horarios activos)
+  Future<List<ClassScheduleEntity>> obtenerHorarios() async {
+    final respuesta = await _apiClient.get('/api/portal/horarios');
+    final datos = respuesta.data;
+    if (datos is! List) {
+      throw const FormatException('La API no devolvió datos válidos.');
+    }
+    return datos
+        .whereType<Map>()
+        .map((h) => ClassScheduleModel.fromJson(Map<String, dynamic>.from(h)))
+        .toList();
   }
 
   Future<ClientProfile> obtenerPerfil(String clienteId) async =>

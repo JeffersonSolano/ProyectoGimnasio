@@ -13,6 +13,7 @@ import 'my_membership_page.dart';
 import 'my_profile_page.dart';
 import 'my_receipts_page.dart';
 import 'my_requests_page.dart';
+import 'my_schedule_page.dart';
 
 // Pantalla: Inicio del portal del cliente (HU-18)
 class PortalPage extends StatefulWidget {
@@ -191,6 +192,12 @@ class _PortalPageState extends State<PortalPage> with PortalSessionMixin {
                   repositorio: widget.repositorio,
                 ),
               ),
+            ),
+            _acceso(
+              Icons.schedule,
+              'Mis horarios',
+              'Clases de la semana',
+              () => _abrir(MySchedulePage(repositorio: widget.repositorio)),
             ),
             _acceso(
               Icons.monitor_weight_outlined,

@@ -1,3 +1,4 @@
+import '../../../class_schedule/domain/entities/class_schedule_entity.dart';
 import '../../domain/entities/portal_entity.dart';
 import '../../domain/repositories/portal_repository.dart';
 import '../sources/portal_remote_data_source.dart';
@@ -9,6 +10,10 @@ class PortalRepositoryImpl implements PortalRepository {
 
   @override
   Future<String> obtenerMiClienteId() => _remoto.obtenerMiClienteId();
+
+  @override
+  Future<List<ClassScheduleEntity>> obtenerHorarios() =>
+      _remoto.obtenerHorarios();
 
   @override
   Future<ClientProfile> obtenerPerfil(String clienteId) =>

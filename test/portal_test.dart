@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proyecto_gimnasio/core/errors/auth_exception.dart';
 import 'package:proyecto_gimnasio/features/auth/presentation/widgets/role_menu.dart';
+import 'package:proyecto_gimnasio/features/class_schedule/domain/entities/class_schedule_entity.dart';
+import 'package:proyecto_gimnasio/features/class_schedule/presentation/widgets/weekly_schedule_view.dart';
 import 'package:proyecto_gimnasio/features/portal/data/models/portal_model.dart';
 import 'package:proyecto_gimnasio/features/portal/domain/entities/portal_entity.dart';
 import 'package:proyecto_gimnasio/features/portal/domain/repositories/portal_repository.dart';
@@ -8,6 +11,7 @@ import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_membersh
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_profile_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_receipts_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_requests_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_schedule_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/portal_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/portal_format.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/widgets/portal_card.dart';
@@ -45,6 +49,20 @@ class _RepositorioFalso implements PortalRepository {
   String formatoComprobante = 'png';
   String? errorComprobante;
   String? clienteConsultado;
+  List<ClassScheduleEntity> horarios = const [];
+  bool horariosFalla = false;
+  String? bloqueoHorarios;
+
+  @override
+  Future<List<ClassScheduleEntity>> obtenerHorarios() async {
+    if (bloqueoHorarios != null) {
+      throw AuthException(bloqueoHorarios!, statusCode: 403);
+    }
+    if (horariosFalla) {
+      throw Exception('No tienes permiso para consultar horarios');
+    }
+    return horarios;
+  }
 
   _RepositorioFalso({MembershipStatus? membresia})
     : membresia = membresia ?? _vigente();
@@ -161,7 +179,8 @@ class _RepositorioFalso implements PortalRepository {
     }
     if (errorComprobante != null) throw Exception(errorComprobante);
     return ComprobanteAdjunto(
-      url: 'https://api.cloudinary.com/v1_1/demo/image/download?id=$solicitudId',
+      url:
+          'https://api.cloudinary.com/v1_1/demo/image/download?id=$solicitudId',
       formato: formatoComprobante,
       expiraEn: DateTime(2026, 11, 17, 10, 5),
     );
@@ -519,5 +538,135 @@ void main() {
         'Mi progreso',
       ]),
     );
+  });
+  group('Mis horarios (HU-16)', () {
+    const yoga = ClassScheduleEntity(
+      id: 'h1',
+      tipoClaseId: 't1',
+      tipoClaseNombre: 'Yoga',
+      entrenadorId: '',
+      entrenadorNombre: 'Laura Mora',
+      diaSemana: 1,
+      horaInicio: '07:00',
+      horaFin: '08:00',
+      observaciones: 'Traer mat',
+    );
+    const spinning = ClassScheduleEntity(
+      id: 'h2',
+      tipoClaseId: 't2',
+      tipoClaseNombre: 'Spinning',
+      entrenadorId: '',
+      entrenadorNombre: 'Pedro Rojas',
+      diaSemana: 3,
+      horaInicio: '18:00',
+      horaFin: '19:00',
+    );
+
+    testWidgets('muestra la semana con el tipo de clase de cada horario', (
+      tester,
+    ) async {
+      _pantalla(tester, 1366, 1000);
+      final repo = _RepositorioFalso()..horarios = const [yoga, spinning];
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('Mis horarios'), findsOneWidget);
+      expect(find.byType(WeeklyScheduleView), findsOneWidget);
+      for (final dia in ['Lunes', 'Miércoles', 'Domingo']) {
+        expect(find.text(dia), findsOneWidget);
+      }
+      expect(find.text('07:00 – 08:00'), findsOneWidget);
+      expect(find.text('Yoga'), findsOneWidget);
+      expect(find.text('Laura Mora'), findsOneWidget);
+      expect(find.text('Traer mat'), findsOneWidget);
+      expect(find.text('Spinning'), findsOneWidget);
+    });
+
+    testWidgets('el cliente solo consulta: no hay botones para modificar', (
+      tester,
+    ) async {
+      _pantalla(tester, 1366, 1000);
+      final repo = _RepositorioFalso()..horarios = const [yoga];
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('Nuevo horario'), findsNothing);
+      expect(find.byIcon(Icons.edit), findsNothing);
+      expect(find.byType(ElevatedButton), findsNothing);
+      expect(find.byType(IconButton), findsNothing);
+    });
+
+    testWidgets('en teléfono se elige el día', (tester) async {
+      _pantalla(tester, 390, 844);
+      final repo = _RepositorioFalso()..horarios = const [yoga, spinning];
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      await tester.tap(find.text('Lun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lunes'), findsOneWidget);
+      expect(find.text('Yoga'), findsOneWidget);
+      expect(find.text('Spinning'), findsNothing);
+
+      await tester.tap(find.text('Mié'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spinning'), findsOneWidget);
+      expect(find.text('Yoga'), findsNothing);
+
+      await tester.tap(find.text('Dom'));
+      await tester.pumpAndSettle();
+      expect(find.text('No hay clases programadas este día.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('membresía vencida: no muestra los horarios', (tester) async {
+      _pantalla(tester, 1366, 1000);
+      const mensaje =
+          'Tu membresía venció el 12/11/2026. '
+          'Renuévala para consultar los horarios de clases.';
+      final repo = _RepositorioFalso()
+        ..horarios = const [yoga]
+        ..bloqueoHorarios = mensaje;
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('Horarios no disponibles'), findsOneWidget);
+      expect(find.text(mensaje), findsOneWidget);
+      expect(find.byType(WeeklyScheduleView), findsNothing);
+      expect(find.text('Yoga'), findsNothing);
+      expect(find.text('Reintentar'), findsNothing);
+
+      await tester.tap(find.text('Ver mi membresía'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mi membresía'), findsOneWidget);
+    });
+
+    testWidgets('membresía vencida en teléfono', (tester) async {
+      _pantalla(tester, 390, 844);
+      final repo = _RepositorioFalso()
+        ..bloqueoHorarios =
+            'Necesitas una membresía vigente para consultar los horarios de clases.';
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('Horarios no disponibles'), findsOneWidget);
+      expect(find.text('Ver mi membresía'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('sin horarios publicados', (tester) async {
+      _pantalla(tester, 1366, 1000);
+      await _abrir(tester, MySchedulePage(repositorio: _RepositorioFalso()));
+
+      expect(find.text('Todavía no hay clases programadas.'), findsOneWidget);
+    });
+
+    testWidgets('si el servidor lo rechaza muestra el error', (tester) async {
+      _pantalla(tester, 1366, 1000);
+      final repo = _RepositorioFalso()..horariosFalla = true;
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('No se pudieron cargar los horarios.'), findsOneWidget);
+      expect(
+        find.text('No tienes permiso para consultar horarios'),
+        findsOneWidget,
+      );
+      expect(find.text('Reintentar'), findsOneWidget);
+    });
   });
 }

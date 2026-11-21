@@ -2,6 +2,9 @@ const PortalService = require("../../services/portal/portal.service");
 const PaymentRequestService = require(
   "../../services/portal/payment_request.service"
 );
+const PortalScheduleService = require(
+  "../../services/portal/portal_schedule.service"
+);
 
 // Responder { success, data } con el resultado del servicio
 function responder(accion, status = 200) {
@@ -21,6 +24,11 @@ function responder(accion, status = 200) {
 }
 
 class PortalController {
+
+  // GET /api/portal/horarios?dia=
+  static obtenerHorarios = responder((req) =>
+    PortalScheduleService.obtenerHorarios(req.query.dia, req.usuario)
+  );
 
   // GET /api/portal/mi-cliente
   static obtenerMiCliente = responder((req) =>

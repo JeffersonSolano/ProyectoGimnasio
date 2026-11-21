@@ -1,9 +1,13 @@
+import '../../../class_schedule/domain/entities/class_schedule_entity.dart';
 import '../entities/portal_entity.dart';
 
 // Consultas del portal del cliente (solo lectura)
 abstract class PortalRepository {
   // Cliente asociado a la cuenta que inició sesión
   Future<String> obtenerMiClienteId();
+
+  // Programación semanal de clases (solo consulta)
+  Future<List<ClassScheduleEntity>> obtenerHorarios();
 
   Future<ClientProfile> obtenerPerfil(String clienteId);
 

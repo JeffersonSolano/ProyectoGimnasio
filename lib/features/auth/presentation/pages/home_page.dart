@@ -15,6 +15,7 @@ import '../../../portal/presentation/pages/my_membership_page.dart';
 import '../../../portal/presentation/pages/my_profile_page.dart';
 import '../../../portal/presentation/pages/my_receipts_page.dart';
 import '../../../portal/presentation/pages/my_requests_page.dart';
+import '../../../portal/presentation/pages/my_schedule_page.dart';
 import '../../../portal/presentation/pages/portal_page.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
@@ -223,6 +224,8 @@ class _HomePageState extends State<HomePage> {
         return const MyRequestsPage();
       case 'receipts':
         return const MyReceiptsPage();
+      case 'schedule':
+        return const MySchedulePage();
       default:
         final item = _items.firstWhere(
           (i) => i.key == _selectedKey,

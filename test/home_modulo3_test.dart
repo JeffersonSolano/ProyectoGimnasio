@@ -35,6 +35,7 @@ void main() {
       ('Mi membresía', 'Mi membresía'),
       ('Mis solicitudes', 'Mis solicitudes'),
       ('Mis comprobantes', 'Mis comprobantes'),
+      ('Mis horarios', 'Mis horarios'),
       ('Mi progreso', 'Mi progreso'),
     ]) {
       await tester.tap(find.widgetWithText(ListTile, opcion));
