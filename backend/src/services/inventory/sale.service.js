@@ -51,6 +51,41 @@ function convertirADecimal(centimos) {
 }
 
 
+/**
+ * Valida una fecha AAAA-MM-DD y devuelve
+ * el inicio del día en Costa Rica, expresado en UTC.
+ */
+function obtenerInicioDiaCostaRica(fecha) {
+  if (
+    typeof fecha !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
+  ) {
+    throw crearError(
+      'La fecha debe tener el formato AAAA-MM-DD'
+    );
+  }
+
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+
+  const fechaVerificacion = new Date(0);
+  fechaVerificacion.setUTCFullYear(anio, mes - 1, dia);
+
+  if (
+    fechaVerificacion.getUTCFullYear() !== anio ||
+    fechaVerificacion.getUTCMonth() !== mes - 1 ||
+    fechaVerificacion.getUTCDate() !== dia
+  ) {
+    throw crearError('La fecha indicada no es válida');
+  }
+
+  // Costa Rica: UTC-6, sin horario de verano.
+  return new Date(
+    fechaVerificacion.getTime() + 6 * 60 * 60 * 1000
+  );
+}
+
+
+
 class SaleService {
 
   // ==========================================
@@ -493,6 +528,98 @@ class SaleService {
       )
     };
   }
+
+
+  // ==========================================
+  // OBTENER REPORTE DE VENTAS POR PERIODO
+  // ==========================================
+
+  static async obtenerReportePeriodo(fechaInicio, fechaFin) {
+
+    // Validar las dos fechas utilizando horario de Costa Rica
+    const inicio = obtenerInicioDiaCostaRica(fechaInicio);
+    const inicioUltimoDia = obtenerInicioDiaCostaRica(fechaFin);
+
+    // La fecha final no puede ser anterior a la inicial
+    if (inicioUltimoDia.getTime() < inicio.getTime()) {
+      throw crearError(
+        'La fecha final no puede ser anterior a la inicial'
+      );
+    }
+
+    // Limite exclusivo: medianoche del dia posterior
+    const fin = new Date(
+      inicioUltimoDia.getTime() + 24 * 60 * 60 * 1000
+    );
+
+    // Consultar ventas del periodo completo
+    const ventas = await Sale.find({
+      fechaVenta: {
+        $gte: inicio,
+        $lt: fin
+      }
+    })
+      .sort({ fechaVenta: 1, _id: 1 })
+      .lean();
+
+    // Acumular importes sin perder precision monetaria
+    let totalCentimos = 0n;
+
+    const ingresos = {
+      efectivo: 0n,
+      sinpe: 0n,
+      tarjeta: 0n
+    };
+
+    const productosVendidos = new Map();
+
+    for (const venta of ventas) {
+      const importe = convertirACentimos(venta.total);
+
+      totalCentimos += importe;
+      ingresos[venta.metodoPago] += importe;
+
+      // Agrupar productos y sus variantes
+      for (const detalle of venta.detalles) {
+        const sku = detalle.varianteSku || '';
+        const clave = `${detalle.productoId}:${sku}`;
+
+        if (!productosVendidos.has(clave)) {
+          productosVendidos.set(clave, {
+            productoId: detalle.productoId,
+            nombreProducto: detalle.nombreProducto,
+            varianteSku: sku || null,
+            cantidadVendida: 0
+          });
+        }
+
+        const producto = productosVendidos.get(clave);
+
+        producto.cantidadVendida += detalle.cantidad;
+      }
+    }
+
+    // Devolver los resultados del periodo
+    return {
+      fechaInicio,
+      fechaFin,
+
+      cantidadVentas: ventas.length,
+
+      totalVendido: convertirADecimal(totalCentimos),
+
+      ingresosPorMetodo: {
+        efectivo: convertirADecimal(ingresos.efectivo),
+        sinpe: convertirADecimal(ingresos.sinpe),
+        tarjeta: convertirADecimal(ingresos.tarjeta)
+      },
+
+      productosVendidos: Array.from(
+        productosVendidos.values()
+      )
+    };
+  }
+
 
 
 }

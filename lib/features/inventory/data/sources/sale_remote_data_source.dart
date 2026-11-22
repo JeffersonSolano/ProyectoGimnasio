@@ -56,4 +56,27 @@ class SaleRemoteDataSource {
       '/api/ventas/reporte-diario?fecha=$fechaCodificada',
     );
   }
+
+
+  // ==========================================
+  // CONSULTAR REPORTE POR PERÍODO
+  // ==========================================
+
+  Future<ApiResponse> obtenerReportePeriodo({
+    required String fechaInicio,
+    required String fechaFin,
+  }) async {
+    final inicioCodificado =
+        Uri.encodeQueryComponent(fechaInicio);
+
+    final finCodificado =
+        Uri.encodeQueryComponent(fechaFin);
+
+    return _apiClient.get(
+      '/api/ventas/reporte-periodo'
+      '?fechaInicio=$inicioCodificado'
+      '&fechaFin=$finCodificado',
+    );
+  }
+
 }

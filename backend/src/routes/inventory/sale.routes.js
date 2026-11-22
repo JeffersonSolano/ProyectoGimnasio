@@ -44,7 +44,16 @@ router.get(
   '/reporte-diario',
   SaleController.obtenerReporteDiario
 );
+ 
+// ==========================================
+// REPORTE DE VENTAS POR PERIODO
+// ==========================================
 
+// GET: Consultar ventas entre dos fechas
+router.get(
+  '/reporte-periodo',
+  SaleController.obtenerReportePeriodo
+);
 
 // POST: Registrar una venta y descontar existencias
 router.post(

@@ -95,6 +95,35 @@ class SaleController {
   }
 
 
+  // ==========================================
+  // OBTENER REPORTE DE VENTAS POR PERIODO
+  // ==========================================
+
+  static async obtenerReportePeriodo(req, res, next) {
+    try {
+
+      // Fechas recibidas desde la consulta HTTP
+      const { fechaInicio, fechaFin } = req.query;
+
+      // Consultar ventas entre ambas fechas
+      const reporte = await SaleService.obtenerReportePeriodo(
+        fechaInicio,
+        fechaFin
+      );
+
+      // Devolver los resultados al frontend
+      return ResponseUtil.success(
+        res,
+        reporte,
+        'Reporte por período obtenido correctamente'
+      );
+
+    } catch (error) {
+      next(error);
+    }
+  }
+
+
 }
 
 module.exports = SaleController;

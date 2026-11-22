@@ -8,7 +8,7 @@ import '../../data/sources/sale_remote_data_source.dart';
 import '../../services/daily_sales_pdf_service.dart';
 
 // ==========================================
-// REPORTE DIARIO DE VENTAS
+// REPORTES DE VENTAS: DIARIO Y POR PERIODO
 // ==========================================
 
 class DailySalesReportPage extends StatefulWidget {
@@ -25,6 +25,8 @@ class _DailySalesReportPageState
   late final SaleRemoteDataSource _saleDataSource;
 
   late DateTime _fechaSeleccionada;
+  late DateTimeRange _periodoSeleccionado;
+  bool _esPeriodo = false;
 
   Map<String, dynamic>? _reporte;
   bool _cargando = true;
@@ -64,6 +66,10 @@ class _DailySalesReportPageState
 
     _saleDataSource = SaleRemoteDataSource(_apiClient);
     _fechaSeleccionada = _hoyCostaRica();
+    _periodoSeleccionado = DateTimeRange(
+      start: _fechaSeleccionada,
+      end: _fechaSeleccionada,
+    );
 
     _cargarReporte();
   }
@@ -74,7 +80,10 @@ class _DailySalesReportPageState
 
   Future<void> _cargarReporte() async {
     final solicitudActual = ++_numeroSolicitud;
+    final esPeriodo = _esPeriodo;
     final fecha = _formatearFechaApi(_fechaSeleccionada);
+    final inicio = _formatearFechaApi(_periodoSeleccionado.start);
+    final fin = _formatearFechaApi(_periodoSeleccionado.end);
 
     setState(() {
       _cargando = true;
@@ -83,8 +92,12 @@ class _DailySalesReportPageState
     });
 
     try {
-      final respuesta =
-          await _saleDataSource.obtenerReporteDiario(fecha);
+      final respuesta = esPeriodo
+          ? await _saleDataSource.obtenerReportePeriodo(
+              fechaInicio: inicio,
+              fechaFin: fin,
+            )
+          : await _saleDataSource.obtenerReporteDiario(fecha);
 
       if (!respuesta.success) {
         throw Exception(
@@ -157,42 +170,68 @@ class _DailySalesReportPageState
   }
 
   // ==========================================
-// EXPORTAR REPORTE DIARIO A PDF
-// ==========================================
+  // SELECCIONAR PERIODO
+  // ==========================================
 
-bool _exportandoPdf = false;
+  Future<void> _seleccionarPeriodo() async {
+    final periodo = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: _hoyCostaRica(),
+      initialDateRange: _periodoSeleccionado,
+      helpText: 'Seleccionar período de ventas',
+      saveText: 'Aceptar',
+    );
 
-Future<void> _exportarPdf() async {
-  if (_reporte == null || _cargando || _exportandoPdf) {
-    return;
+    if (!mounted || periodo == null) return;
+
+    setState(() {
+      _periodoSeleccionado = periodo;
+    });
+    _cargarReporte();
   }
 
-  setState(() {
-    _exportandoPdf = true;
-  });
+  void _cambiarModo(bool esPeriodo) {
+    if (_esPeriodo == esPeriodo || _exportandoPdf) return;
+    setState(() {
+      _esPeriodo = esPeriodo;
+    });
+    _cargarReporte();
+  }
 
-  try {
-    await DailySalesPdfService.exportarReporte(
-      _reporte!,
-    );
-  } catch (error) {
-    if (!mounted) return;
+  // ==========================================
+  // EXPORTAR REPORTE A PDF (DIARIO O POR PERIODO)
+  // ==========================================
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'No se pudo exportar el PDF: $error',
+  bool _exportandoPdf = false;
+
+  Future<void> _exportarPdf() async {
+    if (_reporte == null || _cargando || _exportandoPdf) {
+      return;
+    }
+
+    setState(() {
+      _exportandoPdf = true;
+    });
+
+    try {
+      await DailySalesPdfService.exportarReporte(_reporte!);
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo exportar el PDF: $error'),
         ),
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        _exportandoPdf = false;
-      });
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _exportandoPdf = false;
+        });
+      }
     }
   }
-}
 
   @override
   void dispose() {
@@ -211,7 +250,7 @@ Future<void> _exportarPdf() async {
       padding: const EdgeInsets.all(24),
       children: [
         const Text(
-          'Reporte diario de ventas',
+          'Reportes de ventas',
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.bold,
@@ -223,7 +262,7 @@ Future<void> _exportarPdf() async {
 
         const Text(
           'Consulta los ingresos y productos vendidos '
-          'en el gimnasio durante un día.',
+          'en el gimnasio por día o por período.',
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 14,
@@ -232,47 +271,66 @@ Future<void> _exportarPdf() async {
 
         const SizedBox(height: 24),
 
-        // Selector de fecha y actualización
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment<bool>(
+              value: false,
+              label: Text('Diario'),
+              icon: Icon(Icons.today),
+            ),
+            ButtonSegment<bool>(
+              value: true,
+              label: Text('Por período'),
+              icon: Icon(Icons.date_range),
+            ),
+          ],
+          selected: {_esPeriodo},
+          onSelectionChanged: (seleccion) {
+            _cambiarModo(seleccion.first);
+          },
+        ),
+
+        const SizedBox(height: 16),
+
         Wrap(
           spacing: 12,
           runSpacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             OutlinedButton.icon(
-              onPressed: _seleccionarFecha,
+              onPressed: _esPeriodo
+                  ? _seleccionarPeriodo
+                  : _seleccionarFecha,
               icon: const Icon(Icons.calendar_month),
               label: Text(
-                _formatearFechaVisible(_fechaSeleccionada),
+                _esPeriodo
+                    ? '${_formatearFechaVisible(_periodoSeleccionado.start)}'
+                        ' al ${_formatearFechaVisible(_periodoSeleccionado.end)}'
+                    : _formatearFechaVisible(_fechaSeleccionada),
               ),
             ),
-
             ElevatedButton.icon(
               onPressed: _cargando ? null : _cargarReporte,
               icon: const Icon(Icons.refresh),
               label: const Text('Actualizar reporte'),
             ),
-
             ElevatedButton.icon(
-  onPressed: _reporte == null ||
-          _cargando ||
-          _exportandoPdf
-      ? null
-      : _exportarPdf,
-  icon: _exportandoPdf
-      ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-          ),
-        )
-      : const Icon(Icons.picture_as_pdf),
-  label: Text(
-    _exportandoPdf
-        ? 'Generando PDF...'
-        : 'Exportar PDF',
-  ),
-),
+              onPressed: _reporte == null ||
+                      _cargando ||
+                      _exportandoPdf
+                  ? null
+                  : _exportarPdf,
+              icon: _exportandoPdf
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf),
+              label: Text(
+                _exportandoPdf ? 'Generando PDF...' : 'Exportar PDF',
+              ),
+            ),
           ],
         ),
 
@@ -466,7 +524,7 @@ Future<void> _exportarPdf() async {
               child: Center(
                 child: Text(
                   'No se registraron productos vendidos '
-                  'en esta fecha.',
+                  'en el intervalo seleccionado.',
                 ),
               ),
             ),
@@ -513,7 +571,7 @@ Future<void> _exportarPdf() async {
             padding: EdgeInsets.only(top: 16),
             child: Center(
               child: Text(
-                'No se registraron ventas durante este día.',
+                'No se registraron ventas en el intervalo seleccionado.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                 ),
