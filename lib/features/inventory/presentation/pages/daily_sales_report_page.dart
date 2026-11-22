@@ -5,6 +5,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/format_utils.dart';
 import '../../data/sources/sale_remote_data_source.dart';
+import '../../services/daily_sales_pdf_service.dart';
 
 // ==========================================
 // REPORTE DIARIO DE VENTAS
@@ -155,6 +156,44 @@ class _DailySalesReportPageState
     _cargarReporte();
   }
 
+  // ==========================================
+// EXPORTAR REPORTE DIARIO A PDF
+// ==========================================
+
+bool _exportandoPdf = false;
+
+Future<void> _exportarPdf() async {
+  if (_reporte == null || _cargando || _exportandoPdf) {
+    return;
+  }
+
+  setState(() {
+    _exportandoPdf = true;
+  });
+
+  try {
+    await DailySalesPdfService.exportarReporte(
+      _reporte!,
+    );
+  } catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'No se pudo exportar el PDF: $error',
+        ),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _exportandoPdf = false;
+      });
+    }
+  }
+}
+
   @override
   void dispose() {
     _numeroSolicitud++;
@@ -212,6 +251,28 @@ class _DailySalesReportPageState
               icon: const Icon(Icons.refresh),
               label: const Text('Actualizar reporte'),
             ),
+
+            ElevatedButton.icon(
+  onPressed: _reporte == null ||
+          _cargando ||
+          _exportandoPdf
+      ? null
+      : _exportarPdf,
+  icon: _exportandoPdf
+      ? const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+          ),
+        )
+      : const Icon(Icons.picture_as_pdf),
+  label: Text(
+    _exportandoPdf
+        ? 'Generando PDF...'
+        : 'Exportar PDF',
+  ),
+),
           ],
         ),
 
