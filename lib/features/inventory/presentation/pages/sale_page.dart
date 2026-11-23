@@ -31,6 +31,10 @@ bool _registrandoVenta = false;
 
   List<Map<String, dynamic>> _productos = [];
 
+  // Búsqueda local dentro de los productos ya cargados.
+  final TextEditingController _controladorBusqueda = TextEditingController();
+  String _busqueda = '';
+
   // Productos seleccionados para la venta
   final List<Map<String, dynamic>> _carrito = [];
 
@@ -305,6 +309,7 @@ bool _registrandoVenta = false;
 
   @override
   void dispose() {
+    _controladorBusqueda.dispose();
     _apiClient.dispose();
     super.dispose();
   }
@@ -404,7 +409,36 @@ Align(
           const SizedBox(height: 16),
 
           
-Expanded(
+// Buscador visible para localizar productos durante la venta.
+          TextField(
+            controller: _controladorBusqueda,
+            onChanged: (texto) {
+              setState(() {
+                _busqueda = texto;
+              });
+            },
+            decoration: InputDecoration(
+              labelText: 'Buscar producto',
+              hintText: 'Escribe el nombre del producto',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _busqueda.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Limpiar búsqueda',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _controladorBusqueda.clear();
+                        setState(() {
+                          _busqueda = '';
+                        });
+                      },
+                    )
+                  : null,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          Expanded(
   child: LayoutBuilder(
     builder: (context, constraints) {
       final esPantallaAncha =
@@ -509,10 +543,22 @@ Expanded(
       );
     }
 
+    final termino = _busqueda.trim().toLowerCase();
+    final productosFiltrados = _productos.where((producto) {
+      final nombre = (producto['nombre'] ?? '').toString().toLowerCase();
+      return nombre.contains(termino);
+    }).toList();
+
+    if (productosFiltrados.isEmpty) {
+      return const Center(
+        child: Text('No se encontraron productos con ese nombre.'),
+      );
+    }
+
     return ListView.builder(
-      itemCount: _productos.length,
+      itemCount: productosFiltrados.length,
       itemBuilder: (context, index) {
-        final producto = _productos[index];
+        final producto = productosFiltrados[index];
 
         return Card(
            child: ListTile(

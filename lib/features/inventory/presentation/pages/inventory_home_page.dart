@@ -14,13 +14,11 @@ class InventoryHomePage extends StatefulWidget {
 }
 
 class _InventoryHomePageState extends State<InventoryHomePage> {
-
-  // Pantalla seleccionada dentro del inventario
+  // Pantalla seleccionada dentro del inventario.
   String _seccion = 'inicio';
 
   @override
   Widget build(BuildContext context) {
-
     if (_seccion == 'productos') {
       return _construirSeccion(
         const ProductPage(),
@@ -36,16 +34,13 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
     return _construirInicio();
   }
 
-
   // ==========================================
-  // REGRESAR AL MENÚ DE INVENTARIO
+  // REGRESAR AL MENU DE INVENTARIO
   // ==========================================
 
   Widget _construirSeccion(Widget contenido) {
-
     return Column(
       children: [
-
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: Align(
@@ -63,24 +58,20 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
         ),
 
         Expanded(child: contenido),
-
       ],
     );
   }
 
-
   // ==========================================
-  // PANTALLA PRINCIPAL
+  // PANTALLA PRINCIPAL DE INVENTARIO
   // ==========================================
 
   Widget _construirInicio() {
-
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           const Text(
             'Inventario',
             style: TextStyle(
@@ -104,7 +95,6 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-
                 final columnas =
                     constraints.maxWidth >= 700 ? 2 : 1;
 
@@ -114,7 +104,7 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
                   mainAxisSpacing: 16,
                   childAspectRatio: columnas == 2 ? 2.5 : 3.5,
                   children: [
-
+                    // PRODUCTOS
                     _tarjetaModulo(
                       titulo: 'Productos',
                       descripcion:
@@ -127,6 +117,7 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
                       },
                     ),
 
+                    // CATEGORIAS
                     _tarjetaModulo(
                       titulo: 'Categorías',
                       descripcion:
@@ -138,37 +129,18 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
                         });
                       },
                     ),
-
-                    _tarjetaModulo(
-                      titulo: 'Existencias',
-                      descripcion:
-                          'Consulta de stock disponible (próximamente).',
-                      icono: Icons.storage_outlined,
-                      onTap: null,
-                    ),
-
-                    _tarjetaModulo(
-                      titulo: 'Stock bajo',
-                      descripcion:
-                          'Alertas de existencias (próximamente).',
-                      icono: Icons.warning_amber_outlined,
-                      onTap: null,
-                    ),
-
                   ],
                 );
               },
             ),
           ),
-
         ],
       ),
     );
   }
 
-
   // ==========================================
-  // TARJETAS DE NAVEGACIÓN
+  // TARJETAS DE NAVEGACION
   // ==========================================
 
   Widget _tarjetaModulo({
@@ -177,7 +149,6 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
     required IconData icono,
     required VoidCallback? onTap,
   }) {
-
     return Card(
       child: InkWell(
         onTap: onTap,
@@ -186,7 +157,6 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
-
               Icon(
                 icono,
                 color: onTap == null
@@ -202,7 +172,6 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     Text(
                       titulo,
                       style: const TextStyle(
@@ -220,11 +189,9 @@ class _InventoryHomePageState extends State<InventoryHomePage> {
                         fontSize: 13,
                       ),
                     ),
-
                   ],
                 ),
               ),
-
             ],
           ),
         ),
