@@ -29,7 +29,9 @@ class ClientRepositoryImpl implements ClientRepository {
 
     return data
         .whereType<Map>()
-        .map((item) => ClientModel.fromJson(Map<String, dynamic>.from(item)))
+        .map<ClientEntity>(
+          (item) => ClientModel.fromJson(Map<String, dynamic>.from(item)),
+        )
         .toList();
   }
 

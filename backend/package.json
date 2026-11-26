@@ -9,7 +9,8 @@
     "test:e2e": "node tests/test-hu01-hu03.js",
     "test:integracion": "node tests/test-integracion-categorias.js",
     "test:hu0406": "node tests/test-hu04-hu06.js",
-    "test:hu07": "node tests/test-hu07.js"
+    "test:hu07": "node tests/test-hu07.js",
+    "test:hu0810": "node tests/test-hu08-hu10.js"
   },
   "keywords": [],
   "author": "",

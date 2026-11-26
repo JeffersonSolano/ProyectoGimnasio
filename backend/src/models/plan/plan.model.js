@@ -18,10 +18,10 @@ const planSchema = new mongoose.Schema(
     duracionMeses: {
       type: Number,
       required: true,
-      enum: [1, 3, 6, 12],
+      min: 1,
       validate: {
         validator: Number.isInteger,
-        message: 'La duración debe ser un número entero.'
+        message: 'La duración debe ser un número entero de meses.'
       }
     },
 

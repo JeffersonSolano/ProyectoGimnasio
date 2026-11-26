@@ -8,6 +8,9 @@ import '../../../inventory/presentation/pages/sale_page.dart';
 import '../../../client/presentation/pages/client_page.dart';
 import '../../../inventory/presentation/pages/daily_sales_report_page.dart';
 import '../../../class_type/presentation/pages/class_type_page.dart';
+import '../../../plan/presentation/pages/plan_page.dart';
+import '../../../membership/presentation/pages/membership_page.dart';
+import '../../../payment/presentation/pages/payment_page.dart';
 
 import '../../../user/presentation/pages/user_page.dart';
 import '../../../physical_progress/presentation/pages/my_progress_page.dart';
@@ -203,7 +206,15 @@ class _HomePageState extends State<HomePage> {
       case 'sales':
          return const SalePage();
       case 'reports':
-          return const DailySalesReportPage();   
+          return const DailySalesReportPage();
+
+      // Módulo de planes y membresías (HU-08/HU-10)
+      case 'plans':
+        return const PlanPage();
+      case 'memberships':
+        return const MembershipPage();
+      case 'payments':
+        return const PaymentPage();
         
 
       // Módulo de clases: tipos de clase (HU-12)

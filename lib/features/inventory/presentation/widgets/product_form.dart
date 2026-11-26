@@ -271,7 +271,7 @@ class _ProductFormState extends State<ProductForm> {
 
                   // CATEGORÍA
                   DropdownButtonFormField<String>(
-                    value: _categoriaId,
+                    initialValue: _categoriaId,
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Categoría',

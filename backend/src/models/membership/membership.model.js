@@ -70,6 +70,18 @@ const suscripcionSchema = new mongoose.Schema(
 
     observaciones: {
       type: String
+    },
+
+    // Número interno del comprobante de pago (HU-08)
+    numeroComprobante: {
+      type: String,
+      unique: true,
+      sparse: true
+    },
+
+    // Comprobante del cliente para pagos SINPE (Cloudinary)
+    comprobanteUrl: {
+      type: String
     }
   },
   {
@@ -106,6 +118,12 @@ suscripcionSchema.index(
   {
     name: 'vencimientos'
   }
+);
+
+// El número de comprobante identifica cada pago confirmado
+suscripcionSchema.index(
+  { numeroComprobante: 1 },
+  { name: 'comprobante_unico', unique: true, sparse: true }
 );
 
 // Crear y exportar el modelo

@@ -5,6 +5,8 @@ const authRoutes = require('./routes/auth/auth.routes');
 const userRoutes = require('./routes/user/user.routes');
 const clientRoutes = require('./routes/client/client.routes');
 const classScheduleRoutes = require('./routes/class_schedule/class_schedule.routes');
+const planRoutes = require('./routes/plan/plan.routes');
+const membershipRoutes = require('./routes/membership/membership.routes');
 
 // Rutas del módulo de inventario (categorías de productos)
 const productCategoryRoutes = require(
@@ -72,8 +74,13 @@ app.use('/api', portalRoutes);
 
 // Módulo de clases: tipos de clase (HU-12)
 app.use('/api/tipos-clase', classTypeRoutes);
+
 // Módulo de clases: horarios semanales (HU-13)
 app.use('/api/horarios', classScheduleRoutes);
+
+// Módulo de planes y membresías (HU-08/HU-10)
+app.use('/api/planes', planRoutes);
+app.use('/api', membershipRoutes);
 
 // Aquí los demás integrantes registren sus rutas.
 

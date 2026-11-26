@@ -6,6 +6,7 @@ const ROLE_PERMISSIONS = {
   recepcionista: [
     'clients.manage',
     'memberships.manage',
+    'plans.view',
     'payments.manage',
     'products.manage',
     'sales.manage',
