@@ -64,6 +64,16 @@ class ClassScheduleRepositoryImpl implements ClassScheduleRepository {
     return _toEntity(response);
   }
 
+  @override
+  Future<ClassScheduleEntity> assignTrainer({
+    required String id,
+    required String entrenadorId,
+  }) async {
+    final response =
+        await remoteDataSource.assignTrainer(id, entrenadorId);
+    return _toEntity(response);
+  }
+
   Map<String, dynamic> _payload(ClassScheduleDraft draft) {
     return {
       'tipoClaseId': draft.tipoClaseId,

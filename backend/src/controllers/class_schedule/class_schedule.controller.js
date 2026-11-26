@@ -95,6 +95,24 @@ class ClassScheduleController {
             next(error);
         }
     }
+
+    // PATCH /api/horarios/:id/entrenador
+    static async asignarEntrenador(req, res, next) {
+        try {
+            const horario = await ClassScheduleService.asignarEntrenador(
+                req.params.id,
+                req.body?.entrenadorId
+            );
+
+            return ResponseUtil.success(
+                res,
+                horario,
+                'Entrenador asignado correctamente'
+            );
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 module.exports = ClassScheduleController;

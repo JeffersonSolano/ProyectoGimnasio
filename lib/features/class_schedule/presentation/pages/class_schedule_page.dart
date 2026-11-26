@@ -11,6 +11,7 @@ import '../../domain/usecases/create_class_schedule_usecase.dart';
 import '../../domain/usecases/get_class_schedule_usecase.dart';
 import '../../domain/usecases/get_schedule_options_usecase.dart';
 import '../../domain/usecases/update_class_schedule_usecase.dart';
+import '../../domain/usecases/assign_class_schedule_trainer_usecase.dart';
 import '../bloc/class_schedule_bloc.dart';
 import '../bloc/class_schedule_event.dart';
 import '../bloc/class_schedule_state.dart';
@@ -18,6 +19,7 @@ import '../utils/schedule_days.dart';
 import '../widgets/class_schedule_form_dialog.dart';
 import '../widgets/schedule_list_view.dart';
 import '../widgets/weekly_schedule_view.dart';
+import '../widgets/trainer_assignment_view.dart';
 
 class ClassSchedulePage extends StatefulWidget {
   const ClassSchedulePage({super.key});
@@ -47,6 +49,7 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
       createSchedule: CreateClassScheduleUseCase(repository),
       updateSchedule: UpdateClassScheduleUseCase(repository),
       changeScheduleStatus: ChangeClassScheduleStatusUseCase(repository),
+      assignTrainer: AssignClassScheduleTrainerUseCase(repository),
     );
 
     _bloc.add(const LoadClassSchedulesEvent());
@@ -227,18 +230,22 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
     }
 
     final datos = state as ClassScheduleDataState;
+    final puedeAsignar = datos.options.puedeAsignarEntrenador;
+    final cantidadPestanas = puedeAsignar ? 3 : 2;
 
     return DefaultTabController(
-      length: 2,
+      length: cantidadPestanas,
       child: Column(
         children: [
-          const TabBar(
+          TabBar(
             labelColor: AppColors.primary,
             indicatorColor: AppColors.primary,
             unselectedLabelColor: AppColors.textSecondary,
             tabs: [
-              Tab(text: 'Horarios semanales'),
-              Tab(text: 'Programación semanal'),
+              const Tab(text: 'Horarios semanales'),
+              const Tab(text: 'Programación semanal'),
+              if (puedeAsignar)
+                const Tab(text: 'Asignación de entrenadores'),
             ],
           ),
           if (guardando) const LinearProgressIndicator(),
@@ -252,6 +259,17 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
                   onToggleStatus: _cambiarEstado,
                 ),
                 WeeklyScheduleView(schedules: datos.schedules),
+                if (puedeAsignar)
+                  TrainerAssignmentView(
+                    schedules: datos.schedules,
+                    entrenadores: datos.options.entrenadores,
+                    onAssign: (horario, entrenadorId) {
+                      _bloc.add(AssignClassScheduleTrainerEvent(
+                        id: horario.id,
+                        entrenadorId: entrenadorId,
+                      ));
+                    },
+                  ),
               ],
             ),
           ),

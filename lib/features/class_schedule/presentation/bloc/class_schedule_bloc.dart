@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/class_schedule_entity.dart';
 import '../../domain/usecases/change_class_schedule_status_usecase.dart';
+import '../../domain/usecases/assign_class_schedule_trainer_usecase.dart';
 import '../../domain/usecases/create_class_schedule_usecase.dart';
 import '../../domain/usecases/get_class_schedule_usecase.dart';
 import '../../domain/usecases/get_schedule_options_usecase.dart';
@@ -16,6 +17,7 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
   final CreateClassScheduleUseCase createSchedule;
   final UpdateClassScheduleUseCase updateSchedule;
   final ChangeClassScheduleStatusUseCase changeScheduleStatus;
+  final AssignClassScheduleTrainerUseCase assignTrainer;
 
   // Últimos datos conocidos, para no perderlos si una operación falla
   List<ClassScheduleEntity> _schedules = const [];
@@ -27,11 +29,13 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
     required this.createSchedule,
     required this.updateSchedule,
     required this.changeScheduleStatus,
+    required this.assignTrainer,
   }) : super(const ClassScheduleInitial()) {
     on<LoadClassSchedulesEvent>(_onLoad);
     on<CreateClassScheduleEvent>(_onCreate);
     on<UpdateClassScheduleEvent>(_onUpdate);
     on<ChangeClassScheduleStatusEvent>(_onChangeStatus);
+    on<AssignClassScheduleTrainerEvent>(_onAssignTrainer);
   }
 
   Future<void> _onLoad(
@@ -88,6 +92,21 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
           : 'Horario desactivado correctamente.',
       errorMessage: 'No se pudo cambiar el estado del horario.',
       action: () => changeScheduleStatus(id: event.id, activo: event.activo),
+    );
+  }
+
+  Future<void> _onAssignTrainer(
+    AssignClassScheduleTrainerEvent event,
+    Emitter<ClassScheduleState> emit,
+  ) {
+    return _runAction(
+      emit,
+      successMessage: 'Entrenador asignado correctamente.',
+      errorMessage: 'No se pudo asignar el entrenador.',
+      action: () => assignTrainer(
+        id: event.id,
+        entrenadorId: event.entrenadorId,
+      ),
     );
   }
 

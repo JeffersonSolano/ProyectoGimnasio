@@ -16,4 +16,9 @@ abstract class ClassScheduleRepository {
     required String id,
     required bool activo,
   });
+
+  Future<ClassScheduleEntity> assignTrainer({
+    required String id,
+    required String entrenadorId,
+  });
 }

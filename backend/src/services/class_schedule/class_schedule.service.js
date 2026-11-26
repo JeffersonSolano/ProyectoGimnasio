@@ -65,6 +65,45 @@ function validarRangoHoras(horaInicio, horaFin) {
     }
 }
 
+function nombreDia(diaSemana) {
+    return ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][diaSemana - 1];
+}
+
+// Dos intervalos se superponen si cada uno empieza antes de que termine el otro.
+// Los horarios consecutivos no se superponen.
+async function validarSuperposicion({
+    entrenadorId,
+    diaSemana,
+    horaInicio,
+    horaFin,
+    excluirId
+}) {
+    const filtro = {
+        entrenadorId,
+        diaSemana,
+        activo: true,
+        horaInicio: { $lt: horaFin },
+        horaFin: { $gt: horaInicio }
+    };
+
+    if (excluirId) {
+        filtro._id = { $ne: excluirId };
+    }
+
+    const conflicto = await ClassSchedule.findOne(filtro)
+        .select('horaInicio horaFin tipoClaseId')
+        .populate({ path: 'tipoClaseId', select: 'nombre' })
+        .lean();
+
+    if (conflicto) {
+        throw crearError(
+            `El entrenador ya tiene el horario ${conflicto.horaInicio}-${conflicto.horaFin} ` +
+            `el ${nombreDia(diaSemana)} y se superpone con ${horaInicio}-${horaFin}.`,
+            409
+        );
+    }
+}
+
 // Observaciones: opcionales. Devuelve el texto o undefined si viene vacía.
 function validarObservaciones(valor) {
     if (valor === undefined || valor === null) {
@@ -202,6 +241,13 @@ class ClassScheduleService {
             activo: true
         };
 
+        await validarSuperposicion({
+            entrenadorId,
+            diaSemana,
+            horaInicio,
+            horaFin
+        });
+
         if (observaciones !== undefined) {
             documento.observaciones = observaciones;
         }
@@ -266,6 +312,16 @@ class ClassScheduleService {
         horario.horaInicio = horaInicio;
         horario.horaFin = horaFin;
 
+        if (horario.activo) {
+            await validarSuperposicion({
+                entrenadorId: horario.entrenadorId,
+                diaSemana,
+                horaInicio,
+                horaFin,
+                excluirId: horario._id
+            });
+        }
+
         await horario.save();
         await horario.populate(POPULATE);
 
@@ -298,9 +354,49 @@ class ClassScheduleService {
                     400
                 );
             }
+
+            await validarSuperposicion({
+                entrenadorId: horario.entrenadorId,
+                diaSemana: horario.diaSemana,
+                horaInicio: horario.horaInicio,
+                horaFin: horario.horaFin,
+                excluirId: horario._id
+            });
         }
 
         horario.activo = activo;
+        await horario.save();
+        await horario.populate(POPULATE);
+
+        return horario;
+    }
+
+    // HU-14: reasignación exclusiva del administrador.
+    static async asignarEntrenador(id, entrenadorId) {
+        validarId(id, 'El identificador del horario no es válido');
+
+        if (!entrenadorId) {
+            throw crearError('Debe seleccionar un entrenador', 400);
+        }
+
+        const entrenador = await obtenerEntrenador(entrenadorId);
+        const horario = await ClassSchedule.findById(id);
+
+        if (!horario) {
+            throw crearError('El horario no existe', 404);
+        }
+
+        if (horario.activo) {
+            await validarSuperposicion({
+                entrenadorId: entrenador._id,
+                diaSemana: horario.diaSemana,
+                horaInicio: horario.horaInicio,
+                horaFin: horario.horaFin,
+                excluirId: horario._id
+            });
+        }
+
+        horario.entrenadorId = entrenador._id;
         await horario.save();
         await horario.populate(POPULATE);
 

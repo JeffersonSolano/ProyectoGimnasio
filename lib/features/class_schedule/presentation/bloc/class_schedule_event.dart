@@ -44,3 +44,16 @@ class ChangeClassScheduleStatusEvent extends ClassScheduleEvent {
   @override
   List<Object?> get props => [id, activo];
 }
+
+class AssignClassScheduleTrainerEvent extends ClassScheduleEvent {
+  final String id;
+  final String entrenadorId;
+
+  const AssignClassScheduleTrainerEvent({
+    required this.id,
+    required this.entrenadorId,
+  });
+
+  @override
+  List<Object?> get props => [id, entrenadorId];
+}

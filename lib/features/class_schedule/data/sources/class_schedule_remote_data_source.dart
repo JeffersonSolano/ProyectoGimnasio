@@ -32,4 +32,11 @@ class ClassScheduleRemoteDataSource {
       {'activo': activo},
     );
   }
+
+  Future<ApiResponse> assignTrainer(String id, String entrenadorId) {
+    return apiClient.patch(
+      '${ApiConstants.horarios}/$id/entrenador',
+      {'entrenadorId': entrenadorId},
+    );
+  }
 }
