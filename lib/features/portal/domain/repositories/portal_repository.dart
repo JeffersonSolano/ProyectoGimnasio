@@ -29,4 +29,14 @@ abstract class PortalRepository {
 
   // Enlace temporal al comprobante adjunto (el servidor verifica el permiso)
   Future<ComprobanteAdjunto> obtenerComprobanteSolicitud(String solicitudId);
+
+  // HU-11: el personal revisa, aprueba o rechaza solicitudes
+  Future<ListaRevision> obtenerSolicitudesRevision(String estado);
+
+  Future<ResultadoAprobacion> aprobarSolicitud(String solicitudId);
+
+  Future<SolicitudRevision> rechazarSolicitud(
+    String solicitudId,
+    String motivo,
+  );
 }

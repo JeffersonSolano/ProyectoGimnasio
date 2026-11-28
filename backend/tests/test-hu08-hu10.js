@@ -424,8 +424,11 @@ async function main() {
     const subV = r.json?.data?.suscripcion;
     if (subV?.id) suscripcionesCreadas.push(subV.id);
     const iniV = new Date(subV?.fechaInicio);
-    const hoyUtc = new Date();
-    hoyUtc.setUTCHours(0, 0, 0, 0);
+    // "Hoy" es el día de Costa Rica, no el de UTC
+    const [aCr, mCr, dCr] = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Costa_Rica'
+    }).format(new Date()).split('-').map(Number);
+    const hoyUtc = new Date(Date.UTC(aCr, mCr - 1, dCr));
     const iniVDia = new Date(iniV);
     iniVDia.setUTCHours(0, 0, 0, 0);
     check(

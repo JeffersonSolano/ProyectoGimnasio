@@ -47,6 +47,19 @@ function aMedianocheUtc(fecha) {
   ));
 }
 
+// Día de hoy en Costa Rica (desde las 6 p. m. en UTC ya es mañana)
+const formatoDiaCr = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Costa_Rica',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+function hoyEnCostaRica(ahora) {
+  const [anio, mes, dia] = formatoDiaCr.format(ahora).split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia));
+}
+
 async function obtenerCliente(clienteId) {
   validarObjectId(clienteId, 'El identificador del cliente no es válido');
 
@@ -120,6 +133,27 @@ function generarNumeroComprobante(suscripcion) {
   ].join('');
 
   return `CI-${dia}-${suscripcion._id.toString().slice(-6).toUpperCase()}`;
+}
+
+// Cálculo de fechas:
+// - Membresía vigente -> la nueva empieza donde termina la actual
+//   (la renovación anticipada conserva el tiempo restante).
+// - Sin membresía o vencida -> empieza hoy.
+function calcularPeriodo(suscripciones, duracionMeses, ahora = new Date()) {
+  const membresia = PortalService.calcularEstadoMembresia(
+    suscripciones,
+    ahora
+  );
+
+  const vigente = membresia.vigente && membresia.fechaVencimiento;
+  const fechaInicio = vigente
+    ? aMedianocheUtc(new Date(membresia.fechaVencimiento))
+    : hoyEnCostaRica(ahora);
+
+  return {
+    fechaInicio,
+    fechaVencimiento: sumarMesesCalendario(fechaInicio, duracionMeses)
+  };
 }
 
 class MembershipService {}
@@ -202,28 +236,15 @@ MembershipService.registrarPago = async function (
     throw crearError('El plan seleccionado no está disponible.', 400);
   }
 
-  // Cálculo de fechas:
-  // - Membresía vigente -> la nueva empieza donde termina la actual
-  //   (la renovación anticipada conserva el tiempo restante).
-  // - Sin membresía o vencida -> empieza hoy.
   const ahora = new Date();
   const suscripciones = await Subscription.find({
     clienteId: cliente._id
   }).lean();
 
-  const membresia = PortalService.calcularEstadoMembresia(
+  const { fechaInicio, fechaVencimiento } = calcularPeriodo(
     suscripciones,
+    plan.duracionMeses,
     ahora
-  );
-
-  const vigente = membresia.vigente && membresia.fechaVencimiento;
-  const fechaInicio = vigente
-    ? aMedianocheUtc(new Date(membresia.fechaVencimiento))
-    : aMedianocheUtc(ahora);
-
-  const fechaVencimiento = sumarMesesCalendario(
-    fechaInicio,
-    plan.duracionMeses
   );
 
   // Monto: si el personal lo digita se respeta; si no, es el precio
@@ -302,5 +323,9 @@ MembershipService.registrarPago = async function (
 // Expuesta para pruebas unitarias del cálculo de fechas
 MembershipService.sumarMesesCalendario = sumarMesesCalendario;
 MembershipService.aMedianocheUtc = aMedianocheUtc;
+
+// Reutilizadas por la aprobación de solicitudes en línea (HU-11)
+MembershipService.calcularPeriodo = calcularPeriodo;
+MembershipService.generarNumeroComprobante = generarNumeroComprobante;
 
 module.exports = MembershipService;

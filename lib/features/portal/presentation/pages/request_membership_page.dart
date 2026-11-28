@@ -293,14 +293,7 @@ class _RequestMembershipPageState extends State<RequestMembershipPage>
       _titulo1('4. Adjunta el comprobante'),
       _adjunto(opciones),
       const SizedBox(height: 20),
-      _aviso(
-        icono: Icons.info_outline,
-        color: AppColors.primary,
-        titulo: 'Tu membresía no cambia todavía',
-        texto:
-            'Se activa o se renueva cuando recepción revise y apruebe '
-            'el pago.',
-      ),
+      _avisoFechas(opciones, plan),
       const SizedBox(height: 20),
       Align(
         alignment: Alignment.centerLeft,
@@ -590,6 +583,47 @@ class _RequestMembershipPageState extends State<RequestMembershipPage>
           ],
         ),
       ),
+    );
+  }
+
+  // Suma meses como el servidor: 31/01 + 1 mes = 28/02
+  static DateTime _sumarMeses(DateTime f, int meses) {
+    final ultimoDia = DateTime(f.year, f.month + meses + 1, 0).day;
+    return DateTime(
+      f.year,
+      f.month + meses,
+      f.day > ultimoDia ? ultimoDia : f.day,
+    );
+  }
+
+  // Con membresía vigente la nueva se suma al final; si no, empieza al aprobar
+  Widget _avisoFechas(OpcionesSolicitud opciones, PlanSolicitud? plan) {
+    final vence = opciones.fechaVencimiento;
+    final vigente =
+        opciones.estadoMembresia == EstadoMembresia.vigente && vence != null;
+
+    if (!vigente) {
+      final duracion = plan == null ? '' : ' y durará ${plan.duracion}';
+      return _aviso(
+        icono: Icons.info_outline,
+        color: AppColors.primary,
+        titulo: 'Tu membresía no cambia todavía',
+        texto:
+            'Se activa cuando recepción revise y apruebe el pago. '
+            'Empezará el día de la aprobación$duracion.',
+      );
+    }
+
+    final fin = plan == null ? null : _sumarMeses(vence, plan.duracionMeses);
+    return _aviso(
+      icono: Icons.event_repeat,
+      color: AppColors.primary,
+      titulo: 'Se suma a tu membresía actual',
+      texto:
+          'Tu membresía vence el ${PortalFormato.fecha(vence)}. Si recepción '
+          'aprueba esta solicitud, la nueva empezará ese día'
+          '${fin == null ? '' : ' y vencerá el ${PortalFormato.fecha(fin)}'}. '
+          'No pierdes los días que te quedan.',
     );
   }
 

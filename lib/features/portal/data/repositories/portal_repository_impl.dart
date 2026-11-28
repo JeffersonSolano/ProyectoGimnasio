@@ -51,4 +51,18 @@ class PortalRepositoryImpl implements PortalRepository {
   @override
   Future<ComprobanteAdjunto> obtenerComprobanteSolicitud(String solicitudId) =>
       _remoto.obtenerComprobanteSolicitud(solicitudId);
+
+  @override
+  Future<ListaRevision> obtenerSolicitudesRevision(String estado) =>
+      _remoto.obtenerSolicitudesRevision(estado);
+
+  @override
+  Future<ResultadoAprobacion> aprobarSolicitud(String solicitudId) =>
+      _remoto.aprobarSolicitud(solicitudId);
+
+  @override
+  Future<SolicitudRevision> rechazarSolicitud(
+    String solicitudId,
+    String motivo,
+  ) => _remoto.rechazarSolicitud(solicitudId, motivo);
 }

@@ -84,6 +84,33 @@ router.post(
   PortalController.crearSolicitud
 );
 
+// HU-11: solo administrador y recepcionista revisan solicitudes
+const soloPersonal = ProgressAuthMiddleware.permitirRoles(
+  "administrador",
+  "recepcionista"
+);
+
+router.get(
+  "/solicitudes",
+  identificar,
+  soloPersonal,
+  PortalController.listarSolicitudes
+);
+
+router.post(
+  "/solicitudes/:id/aprobar",
+  identificar,
+  soloPersonal,
+  PortalController.aprobarSolicitud
+);
+
+router.post(
+  "/solicitudes/:id/rechazar",
+  identificar,
+  soloPersonal,
+  PortalController.rechazarSolicitud
+);
+
 router.get(
   "/solicitudes/:id/comprobante",
   identificar,

@@ -5,6 +5,9 @@ const PaymentRequestService = require(
 const PortalScheduleService = require(
   "../../services/portal/portal_schedule.service"
 );
+const PaymentReviewService = require(
+  "../../services/portal/payment_review.service"
+);
 
 // Responder { success, data } con el resultado del servicio
 function responder(accion, status = 200) {
@@ -73,6 +76,22 @@ class PortalController {
       req.body,
       req.file
     ), 201);
+
+  // HU-11: revisión de solicitudes por el personal
+  // GET /api/solicitudes?estado=
+  static listarSolicitudes = responder((req) =>
+    PaymentReviewService.listar(req.query.estado)
+  );
+
+  // POST /api/solicitudes/:id/aprobar
+  static aprobarSolicitud = responder((req) =>
+    PaymentReviewService.aprobar(req.params.id, req.body, req.usuario)
+  );
+
+  // POST /api/solicitudes/:id/rechazar
+  static rechazarSolicitud = responder((req) =>
+    PaymentReviewService.rechazar(req.params.id, req.body, req.usuario)
+  );
 }
 
 module.exports = PortalController;

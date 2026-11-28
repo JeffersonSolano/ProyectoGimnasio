@@ -21,6 +21,7 @@ import '../../../portal/presentation/pages/my_receipts_page.dart';
 import '../../../portal/presentation/pages/my_requests_page.dart';
 import '../../../portal/presentation/pages/my_schedule_page.dart';
 import '../../../portal/presentation/pages/portal_page.dart';
+import '../../../portal/presentation/pages/review_requests_page.dart';
 import '../../domain/entities/auth_entity.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -240,6 +241,9 @@ class _HomePageState extends State<HomePage> {
         return const MyReceiptsPage();
       case 'schedule':
         return const MySchedulePage();
+      // HU-11: revisión de solicitudes (administración y recepción)
+      case 'review_requests':
+        return const ReviewRequestsPage();
       default:
         final item = _items.firstWhere(
           (i) => i.key == _selectedKey,

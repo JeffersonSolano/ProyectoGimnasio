@@ -289,3 +289,66 @@ class RequestsInfo {
 
   const RequestsInfo({required this.cliente, required this.solicitudes});
 }
+
+// ---------- HU-11: revisión de solicitudes (personal) ----------
+
+class SolicitudRevision {
+  final String id;
+  final TipoSolicitud tipo;
+  final EstadoSolicitud estado;
+  final DateTime fechaSolicitud;
+  final PortalClientSummary cliente;
+  final PortalPlan? plan;
+  final double monto;
+  final String metodoPago;
+  final EstadoMembresia estadoMembresia;
+  final DateTime? vencimientoMembresia;
+  final String? revisadoPor;
+  final DateTime? fechaRevision;
+  final String? motivoRechazo;
+  final String? numeroComprobante;
+  final DateTime? inicioAprobado;
+  final DateTime? vencimientoAprobado;
+
+  const SolicitudRevision({
+    required this.id,
+    required this.tipo,
+    required this.estado,
+    required this.fechaSolicitud,
+    required this.cliente,
+    required this.monto,
+    required this.metodoPago,
+    required this.estadoMembresia,
+    this.plan,
+    this.vencimientoMembresia,
+    this.revisadoPor,
+    this.fechaRevision,
+    this.motivoRechazo,
+    this.numeroComprobante,
+    this.inicioAprobado,
+    this.vencimientoAprobado,
+  });
+}
+
+class ListaRevision {
+  final Map<EstadoSolicitud, int> conteo;
+  final List<SolicitudRevision> solicitudes;
+
+  const ListaRevision({required this.conteo, required this.solicitudes});
+
+  int total(EstadoSolicitud estado) => conteo[estado] ?? 0;
+}
+
+class ResultadoAprobacion {
+  final SolicitudRevision solicitud;
+  final String numeroComprobante;
+  final DateTime fechaInicio;
+  final DateTime fechaVencimiento;
+
+  const ResultadoAprobacion({
+    required this.solicitud,
+    required this.numeroComprobante,
+    required this.fechaInicio,
+    required this.fechaVencimiento,
+  });
+}

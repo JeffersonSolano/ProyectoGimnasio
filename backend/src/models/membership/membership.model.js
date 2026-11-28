@@ -126,5 +126,15 @@ suscripcionSchema.index(
   { name: 'comprobante_unico', unique: true, sparse: true }
 );
 
+// HU-11: una solicitud en línea genera como máximo un pago
+suscripcionSchema.index(
+  { solicitudPagoId: 1 },
+  {
+    name: 'un_pago_por_solicitud',
+    unique: true,
+    partialFilterExpression: { solicitudPagoId: { $type: 'objectId' } }
+  }
+);
+
 // Crear y exportar el modelo
 module.exports = mongoose.model('Subscription', suscripcionSchema);

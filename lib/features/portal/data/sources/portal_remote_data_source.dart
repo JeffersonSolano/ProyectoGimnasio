@@ -165,4 +165,41 @@ class PortalRemoteDataSource {
   ) async => PortalModel.comprobante(
     await _datos('/api/solicitudes/$solicitudId/comprobante'),
   );
+
+  // HU-11: revisión de solicitudes (administrador y recepción)
+  Future<ListaRevision> obtenerSolicitudesRevision(String estado) async =>
+      PortalModel.listaRevision(
+        await _datos('/api/solicitudes?estado=$estado'),
+      );
+
+  Future<Map<String, dynamic>> _enviar(
+    String endpoint,
+    Map<String, dynamic> cuerpo,
+  ) async {
+    final respuesta = await _apiClient.post(endpoint, cuerpo);
+    final datos = respuesta.data;
+    if (datos is! Map<String, dynamic>) {
+      throw const FormatException('La API no devolvió datos válidos.');
+    }
+    return datos;
+  }
+
+  Future<ResultadoAprobacion> aprobarSolicitud(String solicitudId) async =>
+      PortalModel.aprobacion(
+        await _enviar('/api/solicitudes/$solicitudId/aprobar', {
+          'pagoVerificado': true,
+        }),
+      );
+
+  Future<SolicitudRevision> rechazarSolicitud(
+    String solicitudId,
+    String motivo,
+  ) async {
+    final datos = await _enviar('/api/solicitudes/$solicitudId/rechazar', {
+      'motivo': motivo,
+    });
+    return PortalModel.solicitudRevision(
+      datos['solicitud'] as Map<String, dynamic>,
+    );
+  }
 }

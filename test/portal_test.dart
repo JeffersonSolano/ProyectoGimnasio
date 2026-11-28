@@ -18,6 +18,7 @@ import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_requests
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/my_schedule_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/portal_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/pages/request_membership_page.dart';
+import 'package:proyecto_gimnasio/features/portal/presentation/pages/review_requests_page.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/portal_format.dart';
 import 'package:proyecto_gimnasio/features/portal/presentation/widgets/portal_card.dart';
 
@@ -61,9 +62,12 @@ OpcionesSolicitud _opciones({
   TipoSolicitud tipo = TipoSolicitud.renovacion,
   DateTime? pendienteDesde,
   List<PlanSolicitud>? planes,
+  EstadoMembresia estado = EstadoMembresia.vencida,
+  DateTime? vence,
 }) => OpcionesSolicitud(
   tipo: tipo,
-  estadoMembresia: EstadoMembresia.vencida,
+  estadoMembresia: estado,
+  fechaVencimiento: vence,
   planes:
       planes ??
       const [
@@ -98,7 +102,117 @@ typedef _Envio = ({
   ArchivoComprobante archivo,
 });
 
+SolicitudRevision _revision(
+  String id, {
+  String nombre = 'Ana',
+  String apellidos = 'Mora',
+  EstadoSolicitud estado = EstadoSolicitud.pendiente,
+  String metodo = 'sinpe',
+  double monto = 20000,
+}) => SolicitudRevision(
+  id: id,
+  tipo: TipoSolicitud.renovacion,
+  estado: estado,
+  fechaSolicitud: DateTime(2026, 11, 20, 9, 30),
+  cliente: PortalClientSummary(
+    id: 'c-$id',
+    codigoCliente: '4000$id',
+    nombre: nombre,
+    apellidos: apellidos,
+    estado: 'activo',
+  ),
+  plan: const PortalPlan(nombre: 'Plan Mensual', duracionMeses: 1),
+  monto: monto,
+  metodoPago: metodo,
+  estadoMembresia: EstadoMembresia.vencida,
+  vencimientoMembresia: DateTime(2026, 11, 1),
+  revisadoPor: estado == EstadoSolicitud.pendiente ? null : 'Rosa Recepción',
+  fechaRevision: estado == EstadoSolicitud.pendiente
+      ? null
+      : DateTime(2026, 11, 21, 8),
+  motivoRechazo: estado == EstadoSolicitud.rechazada
+      ? 'El monto no coincide con el plan'
+      : null,
+  numeroComprobante: estado == EstadoSolicitud.aprobada
+      ? 'CI-20261121-AAA111'
+      : null,
+  inicioAprobado: estado == EstadoSolicitud.aprobada
+      ? DateTime(2026, 11, 21)
+      : null,
+  vencimientoAprobado: estado == EstadoSolicitud.aprobada
+      ? DateTime(2026, 12, 21)
+      : null,
+);
+
 class _RepositorioFalso implements PortalRepository {
+  // HU-11: revisión de solicitudes
+  List<SolicitudRevision> revision = [
+    _revision('1'),
+    _revision('2', nombre: 'Luis', apellidos: 'Solís', metodo: 'transferencia'),
+    _revision('3', nombre: 'Marta', estado: EstadoSolicitud.aprobada),
+    _revision('4', nombre: 'Pedro', estado: EstadoSolicitud.rechazada),
+  ];
+  final List<String> estadosConsultados = [];
+  final List<String> aprobadas = [];
+  final List<(String, String)> rechazos = [];
+  String? errorRevision;
+
+  void _revisar(String id, EstadoSolicitud estado) {
+    revision = [
+      for (final s in revision)
+        s.id == id
+            ? _revision(
+                id,
+                nombre: s.cliente.nombre,
+                apellidos: s.cliente.apellidos,
+                estado: estado,
+              )
+            : s,
+    ];
+  }
+
+  @override
+  Future<ListaRevision> obtenerSolicitudesRevision(String estado) async {
+    estadosConsultados.add(estado);
+    return ListaRevision(
+      conteo: {
+        for (final e in EstadoSolicitud.values)
+          e: revision.where((s) => s.estado == e).length,
+      },
+      solicitudes: estado == 'todas'
+          ? revision
+          : revision.where((s) => s.estado.name == estado).toList(),
+    );
+  }
+
+  @override
+  Future<ResultadoAprobacion> aprobarSolicitud(String solicitudId) async {
+    aprobadas.add(solicitudId);
+    if (errorRevision != null) {
+      throw ValidationException(errorRevision!, statusCode: 409);
+    }
+    _revisar(solicitudId, EstadoSolicitud.aprobada);
+    return ResultadoAprobacion(
+      solicitud: revision.firstWhere((s) => s.id == solicitudId),
+      numeroComprobante: 'CI-20261126-BBB222',
+      fechaInicio: DateTime(2026, 11, 26),
+      fechaVencimiento: DateTime(2026, 12, 26),
+    );
+  }
+
+  @override
+  Future<SolicitudRevision> rechazarSolicitud(
+    String solicitudId,
+    String motivo,
+  ) async {
+    rechazos.add((solicitudId, motivo));
+    if (errorRevision != null) {
+      throw ValidationException(errorRevision!, statusCode: 409);
+    }
+    _revisar(solicitudId, EstadoSolicitud.rechazada);
+    return revision.firstWhere((s) => s.id == solicitudId);
+  }
+
   OpcionesSolicitud opcionesSolicitud = _opciones();
   final List<_Envio> envios = [];
   String? errorEnvio;
@@ -932,8 +1046,50 @@ void main() {
         expect(find.text('8888-0000'), findsNothing);
 
         expect(find.text('Tu membresía no cambia todavía'), findsOneWidget);
+        expect(
+          find.text(
+            'Se activa cuando recepción revise y apruebe el pago. '
+            'Empezará el día de la aprobación y durará 3 meses.',
+          ),
+          findsOneWidget,
+        );
       },
     );
+
+    testWidgets('con membresía vigente avisa que la nueva se suma', (
+      tester,
+    ) async {
+      _pantalla(tester, 1366, 1000);
+      final repo = _RepositorioFalso()
+        ..opcionesSolicitud = _opciones(
+          estado: EstadoMembresia.vigente,
+          vence: DateTime(2027, 1, 31),
+        );
+      await _abrir(tester, formulario(repo));
+
+      expect(find.text('Se suma a tu membresía actual'), findsOneWidget);
+      expect(find.text('Tu membresía no cambia todavía'), findsNothing);
+      expect(
+        find.text(
+          'Tu membresía vence el 31/01/2027. Si recepción aprueba esta '
+          'solicitud, la nueva empezará ese día. No pierdes los días que '
+          'te quedan.',
+        ),
+        findsOneWidget,
+      );
+
+      // Igual que el servidor: 31/01 + 1 mes = 28/02
+      await tester.tap(find.text('Plan Mensual'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('empezará ese día y vencerá el 28/02/2027'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Plan Trimestral'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vencerá el 30/04/2027'), findsOneWidget);
+    });
 
     testWidgets('sin membresías previas dice "Solicitar membresía"', (
       tester,
@@ -1213,6 +1369,282 @@ void main() {
       expect(o.tamanoMaximoBytes, 5 * 1024 * 1024);
       expect(o.datosPago.sinpeNumero, '8888-0000');
       expect(o.datosPago.cuentaIban, 'CR00');
+    });
+  });
+
+  group('Revisión de solicitudes (HU-11)', () {
+    Future<_RepositorioFalso> abrirRevision(
+      WidgetTester tester, {
+      double ancho = 1400,
+      double alto = 1000,
+    }) async {
+      _pantalla(tester, ancho, alto);
+      final repo = _RepositorioFalso();
+      await _abrir(tester, ReviewRequestsPage(repositorio: repo));
+      return repo;
+    }
+
+    Finder enDialogo(Finder f) =>
+        find.descendant(of: find.byType(AlertDialog), matching: f);
+
+    testWidgets('lista las pendientes con sus datos', (tester) async {
+      final repo = await abrirRevision(tester);
+
+      expect(repo.estadosConsultados, ['pendiente']);
+      expect(find.text('Solicitudes de membresía'), findsOneWidget);
+      expect(find.text('Pendientes (2)'), findsOneWidget);
+      expect(find.text('Aprobadas (1)'), findsOneWidget);
+      expect(find.text('Rechazadas (1)'), findsOneWidget);
+      expect(find.text('Ana Mora'), findsOneWidget);
+      expect(find.text('Luis Solís'), findsOneWidget);
+      expect(find.text('Marta Mora'), findsNothing);
+      expect(find.text('Vencida el 01/11/2026'), findsNWidgets(2));
+      expect(find.text('Transferencia'), findsOneWidget);
+      expect(find.text('Aprobar'), findsNWidgets(2));
+      expect(find.text('Rechazar'), findsNWidgets(2));
+      expect(find.text('Ver comprobante'), findsNWidgets(2));
+    });
+
+    testWidgets('aprobar exige confirmar el ingreso del pago', (tester) async {
+      final repo = await abrirRevision(tester);
+
+      await tester.tap(find.text('Aprobar').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aprobar solicitud'), findsOneWidget);
+      expect(find.textContaining('ingresó ₡20 000,00'), findsOneWidget);
+      final boton = find.widgetWithText(ElevatedButton, 'Aprobar y renovar');
+      expect(tester.widget<ElevatedButton>(boton).onPressed, isNull);
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(boton).onPressed, isNotNull);
+
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+
+      expect(repo.aprobadas, ['1']);
+      expect(find.text('Membresía renovada'), findsOneWidget);
+      expect(find.text('CI-20261126-BBB222'), findsOneWidget);
+      expect(find.text('26/11/2026 al 26/12/2026'), findsOneWidget);
+
+      await tester.tap(find.text('Entendido'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ana Mora'), findsNothing);
+      expect(find.text('Pendientes (1)'), findsOneWidget);
+      expect(repo.estadosConsultados, ['pendiente', 'pendiente']);
+    });
+
+    testWidgets('cancelar no aprueba', (tester) async {
+      final repo = await abrirRevision(tester);
+
+      await tester.tap(find.text('Aprobar').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(repo.aprobadas, isEmpty);
+      expect(find.text('Ana Mora'), findsOneWidget);
+    });
+
+    testWidgets('si ya fue revisada muestra el aviso y recarga', (
+      tester,
+    ) async {
+      final repo = await abrirRevision(tester);
+      repo.errorRevision = 'Esta solicitud ya fue aprobada el 26/11/2026.';
+
+      await tester.tap(find.text('Aprobar').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.text('Aprobar y renovar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        enDialogo(find.text('Esta solicitud ya fue aprobada el 26/11/2026.')),
+        findsOneWidget,
+      );
+      expect(find.text('Aprobar y renovar'), findsNothing);
+
+      await tester.tap(find.text('Cerrar'));
+      await tester.pumpAndSettle();
+
+      expect(repo.estadosConsultados, ['pendiente', 'pendiente']);
+    });
+
+    testWidgets('rechazar exige un motivo', (tester) async {
+      final repo = await abrirRevision(tester);
+
+      await tester.tap(find.text('Rechazar').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rechazar solicitud'), findsOneWidget);
+      final boton = enDialogo(find.widgetWithText(ElevatedButton, 'Rechazar'));
+      expect(tester.widget<ElevatedButton>(boton).onPressed, isNull);
+
+      await tester.enterText(enDialogo(find.byType(TextField)), 'no');
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(boton).onPressed, isNull);
+
+      await tester.tap(find.text('El pago no ingresó a la cuenta'));
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(boton).onPressed, isNotNull);
+
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+
+      expect(repo.rechazos, [('2', 'El pago no ingresó a la cuenta')]);
+      expect(
+        find.text('Solicitud rechazada. El cliente verá el motivo.'),
+        findsOneWidget,
+      );
+      expect(find.text('Luis Solís'), findsNothing);
+    });
+
+    testWidgets('aprobadas y rechazadas muestran el resultado', (tester) async {
+      final repo = await abrirRevision(tester);
+
+      await tester.tap(find.text('Aprobadas (1)'));
+      await tester.pumpAndSettle();
+
+      expect(repo.estadosConsultados.last, 'aprobada');
+      expect(find.text('Marta Mora'), findsOneWidget);
+      expect(
+        find.text('Aprobada 21/11/2026, 08:00 por Rosa Recepción'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Comprobante CI-20261121-AAA111 · vigencia 21/11/2026 al 21/12/2026',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Aprobar'), findsNothing);
+
+      await tester.tap(find.text('Rechazadas (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pedro Mora'), findsOneWidget);
+      expect(
+        find.text('Motivo: El monto no coincide con el plan'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('busca por nombre o código', (tester) async {
+      await abrirRevision(tester);
+
+      await tester.enterText(find.byType(TextField), 'luis');
+      await tester.pump();
+      expect(find.text('Luis Solís'), findsOneWidget);
+      expect(find.text('Ana Mora'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '40001');
+      await tester.pump();
+      expect(find.text('Ana Mora'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'nadie');
+      await tester.pump();
+      expect(
+        find.text('Ninguna solicitud coincide con la búsqueda.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ver comprobante abre el archivo adjunto', (tester) async {
+      await abrirRevision(tester);
+
+      await tester.tap(find.text('Ver comprobante').first);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Ana Mora · ₡20 000,00 · SINPE Móvil'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('en teléfono se ve sin desbordes', (tester) async {
+      await abrirRevision(tester, ancho: 390, alto: 844);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ana Mora'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Aprobar').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aprobar').first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Aprobar y renovar'), findsOneWidget);
+    });
+
+    test('solo administración y recepción tienen el menú', () {
+      bool tiene(String rol) =>
+          menuItemsForRole(rol).any((i) => i.key == 'review_requests');
+      expect(tiene('administrador'), isTrue);
+      expect(tiene('recepcionista'), isTrue);
+      expect(tiene('entrenador'), isFalse);
+      expect(tiene('cliente'), isFalse);
+    });
+
+    test('el modelo interpreta el listado y la aprobación', () {
+      final item = {
+        '_id': 's1',
+        'tipo': 'inicio',
+        'estado': 'aprobada',
+        'fechaSolicitud': '2026-11-20T15:30:00.000Z',
+        'cliente': {
+          '_id': 'c1',
+          'codigoCliente': '123',
+          'nombre': 'Ana',
+          'apellidos': 'Mora',
+          'estado': 'activo',
+        },
+        'plan': {'nombre': 'Plan Mensual', 'duracionMeses': 1},
+        'monto': '20000.00',
+        'metodoPago': 'sinpe',
+        'membresiaActual': {
+          'estado': 'vigente',
+          'fechaVencimiento': '2026-12-26T00:00:00.000Z',
+        },
+        'revisadoPor': {'nombre': 'Rosa', 'apellidos': 'Recepción'},
+        'fechaRevision': '2026-11-26T15:00:00.000Z',
+        'motivoRechazo': null,
+        'aprobacion': {
+          'numeroComprobante': 'CI-20261126-ABC123',
+          'fechaInicio': '2026-11-26T00:00:00.000Z',
+          'fechaVencimiento': '2026-12-26T00:00:00.000Z',
+        },
+      };
+
+      final lista = PortalModel.listaRevision({
+        'estado': 'aprobada',
+        'conteo': {'pendiente': 2, 'aprobada': 1, 'rechazada': 0},
+        'solicitudes': [item],
+      });
+      expect(lista.total(EstadoSolicitud.pendiente), 2);
+      final s = lista.solicitudes.single;
+      expect(s.tipo, TipoSolicitud.inicio);
+      expect(s.cliente.nombreCompleto, 'Ana Mora');
+      expect(s.monto, 20000);
+      expect(s.estadoMembresia, EstadoMembresia.vigente);
+      expect(s.vencimientoMembresia, DateTime(2026, 12, 26));
+      expect(s.revisadoPor, 'Rosa Recepción');
+      expect(s.numeroComprobante, 'CI-20261126-ABC123');
+      expect(s.inicioAprobado, DateTime(2026, 11, 26));
+
+      final r = PortalModel.aprobacion({
+        'solicitud': item,
+        'suscripcion': {
+          'numeroComprobante': 'CI-20261126-ABC123',
+          'fechaInicio': '2026-11-26T00:00:00.000Z',
+          'fechaVencimiento': '2026-12-26T00:00:00.000Z',
+        },
+      });
+      expect(r.numeroComprobante, 'CI-20261126-ABC123');
+      expect(r.fechaVencimiento, DateTime(2026, 12, 26));
     });
   });
 }

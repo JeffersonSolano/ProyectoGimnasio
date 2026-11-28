@@ -186,8 +186,7 @@ class PortalModel {
     final pendiente = json['solicitudPendiente'] as Map<String, dynamic>?;
     final pago = (json['datosPago'] as Map<String, dynamic>?) ?? const {};
     final sinpe = (pago['sinpe'] as Map<String, dynamic>?) ?? const {};
-    final cuenta =
-        (pago['transferencia'] as Map<String, dynamic>?) ?? const {};
+    final cuenta = (pago['transferencia'] as Map<String, dynamic>?) ?? const {};
     String dato(Map<String, dynamic> d, String clave) =>
         d[clave]?.toString() ?? '';
 
@@ -223,6 +222,63 @@ class PortalModel {
         cuentaTitular: dato(cuenta, 'titular'),
         cedulaJuridica: dato(cuenta, 'cedulaJuridica'),
       ),
+    );
+  }
+
+  // ---------- HU-11: revisión de solicitudes ----------
+
+  static SolicitudRevision solicitudRevision(Map<String, dynamic> s) {
+    final c = (s['cliente'] as Map<String, dynamic>?) ?? const {};
+    final m = (s['membresiaActual'] as Map<String, dynamic>?) ?? const {};
+    final r = s['revisadoPor'] as Map<String, dynamic>?;
+    final a = s['aprobacion'] as Map<String, dynamic>?;
+    final revisor = r == null
+        ? null
+        : '${r['nombre'] ?? ''} ${r['apellidos'] ?? ''}'.trim();
+
+    return SolicitudRevision(
+      id: s['_id']?.toString() ?? '',
+      tipo: tipoSolicitud(s['tipo']?.toString()),
+      estado: estadoSolicitud(s['estado']?.toString()),
+      fechaSolicitud: fechaHora(s['fechaSolicitud'])!,
+      cliente: cliente(c),
+      plan: plan(s['plan']),
+      monto: monto(s['monto']),
+      metodoPago: s['metodoPago']?.toString() ?? '',
+      estadoMembresia: estadoMembresia(m['estado']?.toString()),
+      vencimientoMembresia: fechaCalendario(m['fechaVencimiento']),
+      revisadoPor: revisor == null || revisor.isEmpty ? null : revisor,
+      fechaRevision: fechaHora(s['fechaRevision']),
+      motivoRechazo: _texto(s['motivoRechazo']),
+      numeroComprobante: _texto(a?['numeroComprobante']),
+      inicioAprobado: fechaCalendario(a?['fechaInicio']),
+      vencimientoAprobado: fechaCalendario(a?['fechaVencimiento']),
+    );
+  }
+
+  static ListaRevision listaRevision(Map<String, dynamic> json) {
+    final conteo = (json['conteo'] as Map<String, dynamic>?) ?? const {};
+    final lista = (json['solicitudes'] as List?) ?? const [];
+
+    return ListaRevision(
+      conteo: {
+        for (final e in EstadoSolicitud.values)
+          e: (conteo[e.name] as num?)?.toInt() ?? 0,
+      },
+      solicitudes: lista
+          .cast<Map<String, dynamic>>()
+          .map(solicitudRevision)
+          .toList(),
+    );
+  }
+
+  static ResultadoAprobacion aprobacion(Map<String, dynamic> json) {
+    final sub = (json['suscripcion'] as Map<String, dynamic>?) ?? const {};
+    return ResultadoAprobacion(
+      solicitud: solicitudRevision(json['solicitud'] as Map<String, dynamic>),
+      numeroComprobante: sub['numeroComprobante']?.toString() ?? '',
+      fechaInicio: fechaCalendario(sub['fechaInicio'])!,
+      fechaVencimiento: fechaCalendario(sub['fechaVencimiento'])!,
     );
   }
 }
