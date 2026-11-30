@@ -1,5 +1,19 @@
 import 'package:equatable/equatable.dart';
 
+String formatearHoraAmPm(String hora24) {
+  final partes = hora24.split(':');
+  if (partes.length != 2) return hora24;
+
+  final hora = int.tryParse(partes[0]);
+  final minuto = int.tryParse(partes[1]);
+  if (hora == null || minuto == null) return hora24;
+
+  final periodo = hora >= 12 ? 'PM' : 'AM';
+  final hora12 = hora == 0 ? 12 : (hora > 12 ? hora - 12 : hora);
+  return '${hora12.toString().padLeft(2, '0')}:'
+      '${minuto.toString().padLeft(2, '0')} $periodo';
+}
+
 // Un horario semanal recurrente (por ejemplo: lunes 18:00 - 19:00, Crossfit)
 class ClassScheduleEntity extends Equatable {
   final String id;
@@ -30,7 +44,8 @@ class ClassScheduleEntity extends Equatable {
     this.activo = true,
   });
 
-  String get rangoHoras => '$horaInicio – $horaFin';
+  String get rangoHoras =>
+      '${formatearHoraAmPm(horaInicio)} – ${formatearHoraAmPm(horaFin)}';
 
   @override
   List<Object?> get props => [

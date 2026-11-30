@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const ClassType = require('../../models/class_type/class_type.model');
+const ClassSchedule = require('../../models/class_schedule/class_schedule.model');
 
 // Reglas de longitud (coinciden con el formulario de Flutter)
 const NOMBRE_MIN = 3;
@@ -179,6 +180,39 @@ class ClassTypeService {
     tipoClase.activo = activo;
     await tipoClase.save();
 
+    // Al desactivar un tipo de clase, sus horarios dejan de publicar.
+    if (activo === false) {
+      await ClassSchedule.updateMany(
+        { tipoClaseId: tipoClase._id },
+        { $set: { activo: false } }
+      );
+    }
+
+    return tipoClase;
+  }
+
+  // Eliminar solo si no existen horarios asociados al tipo de clase.
+  static async eliminarTipoClase(id) {
+    validarId(id);
+
+    const tipoClase = await ClassType.findById(id);
+
+    if (!tipoClase) {
+      throw crearError('El tipo de clase no existe', 404);
+    }
+
+    const tieneHorarios = await ClassSchedule.exists({
+      tipoClaseId: tipoClase._id
+    });
+
+    if (tieneHorarios) {
+      throw crearError(
+        'No se puede eliminar el tipo de clase. Primero elimina todos sus horarios asociados.',
+        409
+      );
+    }
+
+    await ClassType.deleteOne({ _id: tipoClase._id });
     return tipoClase;
   }
 }

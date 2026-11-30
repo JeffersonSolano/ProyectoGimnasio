@@ -28,4 +28,8 @@ class ClassTypeRemoteDataSource {
       {'activo': activo},
     );
   }
+
+  Future<ApiResponse> deleteClassType(String id) {
+    return apiClient.delete('${ApiConstants.tiposClase}/$id');
+  }
 }

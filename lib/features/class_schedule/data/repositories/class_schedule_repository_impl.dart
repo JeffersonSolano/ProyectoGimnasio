@@ -74,6 +74,11 @@ class ClassScheduleRepositoryImpl implements ClassScheduleRepository {
     return _toEntity(response);
   }
 
+  @override
+  Future<void> deleteSchedule(String id) async {
+    await remoteDataSource.deleteSchedule(id);
+  }
+
   Map<String, dynamic> _payload(ClassScheduleDraft draft) {
     return {
       'tipoClaseId': draft.tipoClaseId,

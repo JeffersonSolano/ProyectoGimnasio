@@ -785,6 +785,28 @@ void main() {
       expect(find.text('Spinning'), findsOneWidget);
     });
 
+    testWidgets('oculta horarios activos de tipos de clase inactivos', (
+      tester,
+    ) async {
+      _pantalla(tester, 1366, 1000);
+      const zumba = ClassScheduleEntity(
+        id: 'h3',
+        tipoClaseId: 't3',
+        tipoClaseNombre: 'Zumba',
+        tipoClaseActivo: false,
+        entrenadorId: '',
+        entrenadorNombre: 'Laura Mora',
+        diaSemana: 1,
+        horaInicio: '09:00',
+        horaFin: '10:00',
+      );
+      final repo = _RepositorioFalso()..horarios = const [yoga, zumba];
+      await _abrir(tester, MySchedulePage(repositorio: repo));
+
+      expect(find.text('Yoga'), findsOneWidget);
+      expect(find.text('Zumba'), findsNothing);
+    });
+
     testWidgets('el cliente solo consulta: no hay botones para modificar', (
       tester,
     ) async {

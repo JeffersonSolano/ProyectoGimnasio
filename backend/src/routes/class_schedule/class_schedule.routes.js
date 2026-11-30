@@ -30,6 +30,12 @@ router.put('/:id', ClassScheduleController.actualizarHorario);
 // PATCH: Activar o desactivar un horario
 router.patch('/:id/estado', ClassScheduleController.cambiarEstadoHorario);
 
+router.delete(
+  '/:id',
+  AuthorizationMiddleware.requireRole('administrador'),
+  ClassScheduleController.eliminarHorario
+);
+
 // HU-14: asignar o cambiar el entrenador sin superposiciones.
 // Solo el administrador puede usar este contrato dedicado.
 router.patch(

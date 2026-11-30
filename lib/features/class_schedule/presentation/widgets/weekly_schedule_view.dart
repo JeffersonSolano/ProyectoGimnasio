@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/class_schedule_entity.dart';
 import '../utils/schedule_days.dart';
 
-// Pestaña "Programación semanal": solo los horarios activos, por día y hora.
+// Muestra horarios activos de tipos de clase activos, por día y hora.
 // En pantallas anchas muestra los 7 días en columnas; en pantallas angostas
 // (teléfonos) muestra un día a la vez con selector.
 class WeeklyScheduleView extends StatefulWidget {
@@ -37,7 +37,9 @@ class _WeeklyScheduleViewState extends State<WeeklyScheduleView> {
 
   @override
   Widget build(BuildContext context) {
-    final activos = widget.schedules.where((s) => s.activo).toList();
+    final activos = widget.schedules
+        .where((s) => s.activo && s.tipoClaseActivo)
+        .toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {

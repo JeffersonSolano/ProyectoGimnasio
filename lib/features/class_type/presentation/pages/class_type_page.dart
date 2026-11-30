@@ -8,6 +8,7 @@ import '../../data/sources/class_type_remote_data_source.dart';
 import '../../domain/entities/class_type_entity.dart';
 import '../../domain/usecases/change_class_type_status_usecase.dart';
 import '../../domain/usecases/create_class_type_usecase.dart';
+import '../../domain/usecases/delete_class_type_usecase.dart';
 import '../../domain/usecases/get_class_type_usecase.dart';
 import '../../domain/usecases/update_class_type_usecase.dart';
 import '../bloc/class_type_bloc.dart';
@@ -43,6 +44,7 @@ class _ClassTypePageState extends State<ClassTypePage> {
       createClassType: CreateClassTypeUseCase(repository),
       updateClassType: UpdateClassTypeUseCase(repository),
       changeClassTypeStatus: ChangeClassTypeStatusUseCase(repository),
+      deleteClassType: DeleteClassTypeUseCase(repository),
     );
 
     _bloc.add(const LoadClassTypesEvent());
@@ -79,7 +81,8 @@ class _ClassTypePageState extends State<ClassTypePage> {
           title: const Text('Desactivar tipo de clase'),
           content: Text(
             '¿Desea desactivar "${classType.nombre}"?\n\n'
-            'No se eliminará: podrá activarlo de nuevo cuando quiera.',
+            'Sus horarios asociados quedarán desactivados y no aparecerán '
+            'en la programación semanal. Podrá activarlo de nuevo cuando quiera.',
           ),
           actions: [
             TextButton(
@@ -101,6 +104,37 @@ class _ClassTypePageState extends State<ClassTypePage> {
       id: classType.id,
       activo: !classType.activo,
     ));
+  }
+
+  Future<void> _eliminar(ClassTypeEntity classType) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar tipo de clase'),
+        content: Text(
+          '¿Desea eliminar "${classType.nombre}"?\n\n'
+          'Si tiene horarios asociados, primero debes eliminarlos todos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    _bloc.add(DeleteClassTypeEvent(id: classType.id));
   }
 
   void _mostrarMensaje(String mensaje, {bool esError = false}) {
@@ -211,6 +245,7 @@ class _ClassTypePageState extends State<ClassTypePage> {
           classType: classType,
           onEdit: () => _abrirFormulario(classType: classType),
           onToggleStatus: () => _cambiarEstado(classType),
+          onDelete: () => _eliminar(classType),
         );
       },
     );

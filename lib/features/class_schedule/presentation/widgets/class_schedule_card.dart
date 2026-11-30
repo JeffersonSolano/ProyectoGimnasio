@@ -6,14 +6,18 @@ import '../utils/schedule_days.dart';
 
 class ClassScheduleCard extends StatelessWidget {
   final ClassScheduleEntity schedule;
-  final VoidCallback onEdit;
-  final VoidCallback onToggleStatus;
+  final VoidCallback? onEdit;
+  final VoidCallback? onToggleStatus;
+  final VoidCallback? onDelete;
+  final bool saving;
 
   const ClassScheduleCard({
     super.key,
     required this.schedule,
     required this.onEdit,
     required this.onToggleStatus,
+    this.onDelete,
+    this.saving = false,
   });
 
   @override
@@ -65,8 +69,9 @@ class ClassScheduleCard extends StatelessWidget {
       ],
     );
 
-    final acciones = Row(
-      mainAxisSize: MainAxisSize.min,
+    final acciones = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Chip(
           label: Text(activo ? 'Activo' : 'Inactivo'),
@@ -88,6 +93,13 @@ class ClassScheduleCard extends StatelessWidget {
             color: activo ? AppColors.error : AppColors.success,
           ),
         ),
+        if (onDelete != null)
+          IconButton(
+            tooltip: 'Eliminar horario',
+            onPressed: saving ? null : onDelete,
+            icon: const Icon(Icons.delete_outline),
+            color: AppColors.error,
+          ),
       ],
     );
 

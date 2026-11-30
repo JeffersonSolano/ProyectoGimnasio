@@ -328,7 +328,12 @@ class ClassScheduleService {
         return horario;
     }
 
-    // Activar o desactivar un horario (nunca se elimina)
+    static async eliminarHorario(id) {
+        validarId(id, 'El identificador del horario no es válido');
+        await ClassSchedule.deleteOne({ _id: id });
+    }
+
+    // Activar o desactivar un horario
     static async cambiarEstadoHorario(id, activo) {
         validarId(id, 'El identificador del horario no es válido');
 

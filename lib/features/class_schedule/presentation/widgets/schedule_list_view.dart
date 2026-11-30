@@ -10,12 +10,16 @@ class ScheduleListView extends StatefulWidget {
   final List<ClassScheduleEntity> schedules;
   final void Function(ClassScheduleEntity schedule) onEdit;
   final void Function(ClassScheduleEntity schedule) onToggleStatus;
+  final void Function(ClassScheduleEntity schedule)? onDelete;
+  final bool saving;
 
   const ScheduleListView({
     super.key,
     required this.schedules,
     required this.onEdit,
     required this.onToggleStatus,
+    this.onDelete,
+    this.saving = false,
   });
 
   @override
@@ -73,11 +77,16 @@ class _ScheduleListViewState extends State<ScheduleListView> {
                       const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final horario = horarios[index];
+                    final onDelete = widget.onDelete;
 
                     return ClassScheduleCard(
                       schedule: horario,
-                      onEdit: () => widget.onEdit(horario),
-                      onToggleStatus: () => widget.onToggleStatus(horario),
+                      onEdit: widget.saving ? null : () => widget.onEdit(horario),
+                      onToggleStatus: widget.saving
+                          ? null
+                          : () => widget.onToggleStatus(horario),
+                      onDelete: onDelete == null ? null : () => onDelete(horario),
+                      saving: widget.saving,
                     );
                   },
                 ),

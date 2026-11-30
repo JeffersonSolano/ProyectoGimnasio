@@ -57,6 +57,12 @@ class _ClassScheduleFormDialogState extends State<ClassScheduleFormDialog> {
 
     _inicioController = TextEditingController(text: horario?.horaInicio ?? '');
     _finController = TextEditingController(text: horario?.horaFin ?? '');
+    if (_inicioController.text.isNotEmpty) {
+      _inicioController.text = formatearHoraAmPm(_inicioController.text);
+    }
+    if (_finController.text.isNotEmpty) {
+      _finController.text = formatearHoraAmPm(_finController.text);
+    }
     _observacionesController = TextEditingController(
       text: horario?.observaciones ?? '',
     );
@@ -93,6 +99,19 @@ class _ClassScheduleFormDialogState extends State<ClassScheduleFormDialog> {
   }
 
   TimeOfDay? _leerHora(String texto) {
+    final coincideAmPm = RegExp(
+      r'^(\d{1,2}):([0-5]\d)\s*(AM|PM)$',
+      caseSensitive: false,
+    ).firstMatch(texto.trim());
+    if (coincideAmPm != null) {
+      var hora = int.parse(coincideAmPm.group(1)!);
+      final minuto = int.parse(coincideAmPm.group(2)!);
+      final periodo = coincideAmPm.group(3)!.toUpperCase();
+      if (periodo == 'AM' && hora == 12) hora = 0;
+      if (periodo == 'PM' && hora != 12) hora += 12;
+      return TimeOfDay(hour: hora, minute: minuto);
+    }
+
     final partes = texto.split(':');
     if (partes.length != 2) return null;
 
@@ -111,19 +130,49 @@ class _ClassScheduleFormDialogState extends State<ClassScheduleFormDialog> {
       context: context,
       initialTime: inicial,
       builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child ?? const SizedBox.shrink(),
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        return Localizations.override(
+          context: context,
+          // Esta variante de español muestra el selector de AM/PM de Flutter.
+          locale: const Locale('es', 'US'),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+            child: TimePickerTheme(
+              data: theme.timePickerTheme.copyWith(
+                dayPeriodColor: WidgetStateColor.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? colors.primary
+                      : Colors.transparent,
+                ),
+                dayPeriodTextColor: WidgetStateColor.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? colors.onPrimary
+                      : colors.onSurface,
+                ),
+              ),
+              child: child!,
+            ),
+          ),
         );
       },
     );
 
     if (elegida == null || !mounted) return;
 
-    final hora = elegida.hour.toString().padLeft(2, '0');
-    final minuto = elegida.minute.toString().padLeft(2, '0');
+    setState(() {
+      final hora24 =
+          '${elegida.hour.toString().padLeft(2, '0')}'
+          ':${elegida.minute.toString().padLeft(2, '0')}';
+      controller.text = formatearHoraAmPm(hora24);
+    });
+  }
 
-    setState(() => controller.text = '$hora:$minuto');
+  String _a24Horas(String texto) {
+    final hora = _leerHora(texto);
+    if (hora == null) return '';
+    return '${hora.hour.toString().padLeft(2, '0')}'
+        ':${hora.minute.toString().padLeft(2, '0')}';
   }
 
   void _guardar() {
@@ -138,8 +187,8 @@ class _ClassScheduleFormDialogState extends State<ClassScheduleFormDialog> {
     final draft = ClassScheduleDraft(
       tipoClaseId: _tipoClaseId!,
       diaSemana: _dia!,
-      horaInicio: _inicioController.text,
-      horaFin: _finController.text,
+      horaInicio: _a24Horas(_inicioController.text),
+      horaFin: _a24Horas(_finController.text),
       observaciones: _observacionesController.text.trim(),
       // Solo el administrador elige entrenador; al entrenador lo asigna el servidor
       entrenadorId: widget.options.puedeAsignarEntrenador
@@ -272,10 +321,9 @@ class _ClassScheduleFormDialogState extends State<ClassScheduleFormDialog> {
                             if (fin.isEmpty) {
                               return 'Seleccione la hora de fin';
                             }
-                            // Con el formato HH:mm, comparar texto equivale
-                            // a comparar horas
                             if (inicio.isNotEmpty &&
-                                fin.compareTo(inicio) <= 0) {
+                                _a24Horas(fin).compareTo(_a24Horas(inicio)) <=
+                                    0) {
                               return 'Debe ser posterior al inicio';
                             }
                             return null;

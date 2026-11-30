@@ -51,3 +51,12 @@ class ChangeClassTypeStatusEvent extends ClassTypeEvent {
   @override
   List<Object?> get props => [id, activo];
 }
+
+class DeleteClassTypeEvent extends ClassTypeEvent {
+  final String id;
+
+  const DeleteClassTypeEvent({required this.id});
+
+  @override
+  List<Object?> get props => [id];
+}

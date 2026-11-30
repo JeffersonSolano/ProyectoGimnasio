@@ -5,6 +5,7 @@ import '../../domain/entities/class_schedule_entity.dart';
 import '../../domain/usecases/change_class_schedule_status_usecase.dart';
 import '../../domain/usecases/assign_class_schedule_trainer_usecase.dart';
 import '../../domain/usecases/create_class_schedule_usecase.dart';
+import '../../domain/usecases/delete_class_schedule_usecase.dart';
 import '../../domain/usecases/get_class_schedule_usecase.dart';
 import '../../domain/usecases/get_schedule_options_usecase.dart';
 import '../../domain/usecases/update_class_schedule_usecase.dart';
@@ -15,6 +16,7 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
   final GetClassScheduleUseCase getSchedules;
   final GetScheduleOptionsUseCase getOptions;
   final CreateClassScheduleUseCase createSchedule;
+  final DeleteClassScheduleUseCase deleteSchedule;
   final UpdateClassScheduleUseCase updateSchedule;
   final ChangeClassScheduleStatusUseCase changeScheduleStatus;
   final AssignClassScheduleTrainerUseCase assignTrainer;
@@ -27,12 +29,14 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
     required this.getSchedules,
     required this.getOptions,
     required this.createSchedule,
+    required this.deleteSchedule,
     required this.updateSchedule,
     required this.changeScheduleStatus,
     required this.assignTrainer,
   }) : super(const ClassScheduleInitial()) {
     on<LoadClassSchedulesEvent>(_onLoad);
     on<CreateClassScheduleEvent>(_onCreate);
+    on<DeleteClassScheduleEvent>(_onDelete);
     on<UpdateClassScheduleEvent>(_onUpdate);
     on<ChangeClassScheduleStatusEvent>(_onChangeStatus);
     on<AssignClassScheduleTrainerEvent>(_onAssignTrainer);
@@ -95,6 +99,21 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
     );
   }
 
+  Future<void> _onDelete(
+    DeleteClassScheduleEvent event,
+    Emitter<ClassScheduleState> emit,
+  ) {
+    return _runAction(
+      emit,
+      successMessage: 'Horario eliminado correctamente.',
+      errorMessage: 'No se pudo eliminar el horario.',
+      action: () async {
+        await deleteSchedule(event.id);
+        _schedules = _schedules.where((s) => s.id != event.id).toList();
+      },
+    );
+  }
+
   Future<void> _onAssignTrainer(
     AssignClassScheduleTrainerEvent event,
     Emitter<ClassScheduleState> emit,
@@ -117,6 +136,7 @@ class ClassScheduleBloc extends Bloc<ClassScheduleEvent, ClassScheduleState> {
     required String errorMessage,
     required Future<void> Function() action,
   }) async {
+    if (state is ClassScheduleSaving) return;
     emit(ClassScheduleSaving(_schedules, _options));
 
     try {

@@ -61,6 +61,11 @@ class ClassTypeRepositoryImpl implements ClassTypeRepository {
     return _toEntity(response);
   }
 
+  @override
+  Future<void> deleteClassType({required String id}) async {
+    await remoteDataSource.deleteClassType(id);
+  }
+
   ClassTypeEntity _toEntity(ApiResponse response) {
     final data = response.data;
 

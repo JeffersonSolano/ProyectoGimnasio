@@ -18,4 +18,6 @@ abstract class ClassTypeRepository {
     required String id,
     required bool activo,
   });
+
+  Future<void> deleteClassType({required String id});
 }

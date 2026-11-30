@@ -76,6 +76,16 @@ class ClassScheduleController {
         }
     }
 
+    // DELETE /api/horarios/:id
+    static async eliminarHorario(req, res, next) {
+        try {
+            await ClassScheduleService.eliminarHorario(req.params.id);
+            return ResponseUtil.success(res, null, 'Horario eliminado correctamente');
+        } catch (error) {
+            next(error);
+        }
+    }
+
     // PATCH /api/horarios/:id/estado
     static async cambiarEstadoHorario(req, res, next) {
         try {

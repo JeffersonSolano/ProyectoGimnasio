@@ -28,4 +28,7 @@ router.put('/:id', ClassTypeController.actualizarTipoClase);
 // PATCH: Activar o desactivar un tipo de clase
 router.patch('/:id/estado', ClassTypeController.cambiarEstadoTipoClase);
 
+// DELETE: Eliminar un tipo de clase sin horarios asociados
+router.delete('/:id', ClassTypeController.eliminarTipoClase);
+
 module.exports = router;

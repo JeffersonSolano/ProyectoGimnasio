@@ -33,6 +33,10 @@ class ClassScheduleRemoteDataSource {
     );
   }
 
+  Future<ApiResponse> deleteSchedule(String id) {
+    return apiClient.delete('${ApiConstants.horarios}/$id');
+  }
+
   Future<ApiResponse> assignTrainer(String id, String entrenadorId) {
     return apiClient.patch(
       '${ApiConstants.horarios}/$id/entrenador',

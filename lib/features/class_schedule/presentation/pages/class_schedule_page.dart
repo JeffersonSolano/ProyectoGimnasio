@@ -8,6 +8,7 @@ import '../../data/sources/class_schedule_remote_data_source.dart';
 import '../../domain/entities/class_schedule_entity.dart';
 import '../../domain/usecases/change_class_schedule_status_usecase.dart';
 import '../../domain/usecases/create_class_schedule_usecase.dart';
+import '../../domain/usecases/delete_class_schedule_usecase.dart';
 import '../../domain/usecases/get_class_schedule_usecase.dart';
 import '../../domain/usecases/get_schedule_options_usecase.dart';
 import '../../domain/usecases/update_class_schedule_usecase.dart';
@@ -47,6 +48,7 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
       getSchedules: GetClassScheduleUseCase(repository),
       getOptions: GetScheduleOptionsUseCase(repository),
       createSchedule: CreateClassScheduleUseCase(repository),
+      deleteSchedule: DeleteClassScheduleUseCase(repository),
       updateSchedule: UpdateClassScheduleUseCase(repository),
       changeScheduleStatus: ChangeClassScheduleStatusUseCase(repository),
       assignTrainer: AssignClassScheduleTrainerUseCase(repository),
@@ -135,6 +137,33 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
       id: schedule.id,
       activo: !schedule.activo,
     ));
+  }
+
+  Future<void> _eliminarHorario(ClassScheduleEntity schedule) async {
+    final dia = scheduleDayNames[schedule.diaSemana] ?? '';
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar horario'),
+        content: Text(
+          '¿Desea eliminar definitivamente el horario de '
+          '${schedule.tipoClaseNombre} del $dia (${schedule.rangoHoras})?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true || !mounted) return;
+    _bloc.add(DeleteClassScheduleEvent(schedule.id));
   }
 
   void _mostrarMensaje(String mensaje, {bool esError = false}) {
@@ -257,6 +286,8 @@ class _ClassSchedulePageState extends State<ClassSchedulePage> {
                   onEdit: (horario) =>
                       _abrirFormulario(datos.options, schedule: horario),
                   onToggleStatus: _cambiarEstado,
+                  onDelete: puedeAsignar ? _eliminarHorario : null,
+                  saving: guardando,
                 ),
                 WeeklyScheduleView(schedules: datos.schedules),
                 if (puedeAsignar)

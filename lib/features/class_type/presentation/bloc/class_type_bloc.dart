@@ -4,6 +4,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/class_type_entity.dart';
 import '../../domain/usecases/change_class_type_status_usecase.dart';
 import '../../domain/usecases/create_class_type_usecase.dart';
+import '../../domain/usecases/delete_class_type_usecase.dart';
 import '../../domain/usecases/get_class_type_usecase.dart';
 import '../../domain/usecases/update_class_type_usecase.dart';
 import 'class_type_event.dart';
@@ -14,6 +15,7 @@ class ClassTypeBloc extends Bloc<ClassTypeEvent, ClassTypeState> {
   final CreateClassTypeUseCase createClassType;
   final UpdateClassTypeUseCase updateClassType;
   final ChangeClassTypeStatusUseCase changeClassTypeStatus;
+  final DeleteClassTypeUseCase deleteClassType;
 
   // Última lista conocida, para no perderla cuando una operación falla
   List<ClassTypeEntity> _classTypes = const [];
@@ -23,11 +25,13 @@ class ClassTypeBloc extends Bloc<ClassTypeEvent, ClassTypeState> {
     required this.createClassType,
     required this.updateClassType,
     required this.changeClassTypeStatus,
+    required this.deleteClassType,
   }) : super(const ClassTypeInitial()) {
     on<LoadClassTypesEvent>(_onLoad);
     on<CreateClassTypeEvent>(_onCreate);
     on<UpdateClassTypeEvent>(_onUpdate);
     on<ChangeClassTypeStatusEvent>(_onChangeStatus);
+    on<DeleteClassTypeEvent>(_onDelete);
   }
 
   Future<void> _onLoad(
@@ -90,6 +94,18 @@ class ClassTypeBloc extends Bloc<ClassTypeEvent, ClassTypeState> {
           : 'Tipo de clase desactivado correctamente.',
       errorMessage: 'No se pudo cambiar el estado del tipo de clase.',
       action: () => changeClassTypeStatus(id: event.id, activo: event.activo),
+    );
+  }
+
+  Future<void> _onDelete(
+    DeleteClassTypeEvent event,
+    Emitter<ClassTypeState> emit,
+  ) {
+    return _runAction(
+      emit,
+      successMessage: 'Tipo de clase eliminado correctamente.',
+      errorMessage: 'No se pudo eliminar el tipo de clase.',
+      action: () => deleteClassType(id: event.id),
     );
   }
 

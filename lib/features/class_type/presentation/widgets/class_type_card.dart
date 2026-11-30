@@ -7,12 +7,14 @@ class ClassTypeCard extends StatelessWidget {
   final ClassTypeEntity classType;
   final VoidCallback onEdit;
   final VoidCallback onToggleStatus;
+  final VoidCallback onDelete;
 
   const ClassTypeCard({
     super.key,
     required this.classType,
     required this.onEdit,
     required this.onToggleStatus,
+    required this.onDelete,
   });
 
   @override
@@ -67,6 +69,14 @@ class ClassTypeCard extends StatelessWidget {
               icon: Icon(
                 Icons.power_settings_new,
                 color: activo ? AppColors.error : AppColors.success,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Eliminar',
+              onPressed: onDelete,
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.error,
               ),
             ),
           ],

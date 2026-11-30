@@ -73,6 +73,21 @@ class ClassTypeController {
       next(error);
     }
   }
+
+  // DELETE /api/tipos-clase/:id
+  static async eliminarTipoClase(req, res, next) {
+    try {
+      const tipoClase = await ClassTypeService.eliminarTipoClase(req.params.id);
+
+      return ResponseUtil.success(
+        res,
+        tipoClase,
+        'Tipo de clase eliminado correctamente'
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ClassTypeController;
