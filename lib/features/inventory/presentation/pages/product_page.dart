@@ -514,28 +514,41 @@ if (productosFiltrados.isEmpty) {
 
     final nombre = producto['nombre']?.toString() ?? '';
     final descripcion = producto['descripcion']?.toString() ?? '';
-    final precio = FormatUtils.formatearColones(
-  producto['precio'],
-);
+    
     final activo = producto['activo'] == true;
     final manejaVariantes = producto['manejaVariantes'] == true;
 
-    String existencias;
+    String informacionPrecios;
 
     if (manejaVariantes) {
-
       final variantes = producto['variantes'] as List? ?? [];
 
-      existencias = variantes.map((variante) {
-        final talla = variante['talla']?.toString() ?? '';
-        final stock = variante['stock']?.toString() ?? '0';
-        return '$talla: $stock';
-      }).join('  |  ');
+      if (variantes.isEmpty) {
+        informacionPrecios = 'Sin variantes registradas';
+      } else {
+        informacionPrecios = variantes.map((variante) {
+          final nombreVariante =
+              variante['nombreVariante']?.toString() ?? '';
 
+          final precio = FormatUtils.formatearColones(
+            variante['precio'],
+          );
+
+          final stock = variante['stock']?.toString() ?? '0';
+
+          return '$nombreVariante — $precio — Stock: $stock';
+        }).join('\n');
+      }
     } else {
+      final precio = FormatUtils.formatearColones(
+        producto['precio'],
+      );
 
-      existencias = 'Stock: ${producto['stock'] ?? 0}';
+      final stock = producto['stock']?.toString() ?? '0';
+
+      informacionPrecios = 'Precio: $precio — Stock: $stock';
     }
+
 
     return Card(
       child: Padding(
@@ -604,22 +617,17 @@ if (productosFiltrados.isEmpty) {
             const SizedBox(height: 12),
 
             
+            
+            // Mostrar precios y existencias del producto
             Text(
-              'Precio: $precio',
+              informacionPrecios,
               style: const TextStyle(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textPrimary,
+                height: 1.6,
               ),
             ),
 
-
-            const SizedBox(height: 8),
-
-            Text(
-              existencias,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-              ),
-            ),
 
           ],
         ),

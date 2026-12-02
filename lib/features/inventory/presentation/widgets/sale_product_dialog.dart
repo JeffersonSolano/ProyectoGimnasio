@@ -20,9 +20,7 @@ class SaleProductDialog extends StatefulWidget {
       _SaleProductDialogState();
 }
 
-class _SaleProductDialogState
-    extends State<SaleProductDialog> {
-
+class _SaleProductDialogState extends State<SaleProductDialog> {
   final _formKey = GlobalKey<FormState>();
 
   final _cantidadController = TextEditingController(
@@ -43,10 +41,12 @@ class _SaleProductDialogState
 
     if (datos is! List) return [];
 
-    return datos
-        .whereType<Map<String, dynamic>>()
-        .toList();
+    return datos.whereType<Map<String, dynamic>>().toList();
   }
+
+  // ==========================================
+  // VARIANTE SELECCIONADA
+  // ==========================================
 
   Map<String, dynamic>? get _varianteSeleccionada {
     if (_skuSeleccionado == null) return null;
@@ -59,6 +59,22 @@ class _SaleProductDialogState
 
     return null;
   }
+
+  // ==========================================
+  // PRECIO DEL PRODUCTO O VARIANTE
+  // ==========================================
+
+  String? get _precioSeleccionado {
+    if (_manejaVariantes) {
+      return _varianteSeleccionada?['precio']?.toString();
+    }
+
+    return widget.producto['precio']?.toString();
+  }
+
+  // ==========================================
+  // STOCK DISPONIBLE
+  // ==========================================
 
   int get _stockDisponible {
     if (_manejaVariantes) {
@@ -73,13 +89,23 @@ class _SaleProductDialogState
   // ==========================================
 
   String _calcularSubtotal() {
-    final precio = widget.producto['precio']
-        .toString();
+    final precio = _precioSeleccionado;
+
+    // Si todavía no se ha seleccionado una variante,
+    // no existe un precio que podamos calcular.
+    if (precio == null) {
+      return FormatUtils.formatearColones('0');
+    }
 
     final cantidad =
-        int.tryParse(_cantidadController.text) ?? 0;
+        int.tryParse(_cantidadController.text.trim()) ?? 0;
 
     if (cantidad < 1) {
+      return FormatUtils.formatearColones('0');
+    }
+
+    // Validar formato decimal antes de realizar operaciones
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(precio)) {
       return FormatUtils.formatearColones('0');
     }
 
@@ -88,7 +114,7 @@ class _SaleProductDialogState
     final entero = BigInt.tryParse(partes[0]) ?? BigInt.zero;
 
     final decimal = partes.length > 1
-        ? partes[1].padRight(2, '0').substring(0, 2)
+        ? partes[1].padRight(2, '0')
         : '00';
 
     final centimos = entero * BigInt.from(100) +
@@ -104,7 +130,7 @@ class _SaleProductDialogState
   }
 
   // ==========================================
-  // AGREGAR PRODUCTO
+  // AGREGAR PRODUCTO AL CARRITO
   // ==========================================
 
   void _agregarProducto() {
@@ -113,18 +139,34 @@ class _SaleProductDialogState
     }
 
     final cantidad = int.parse(
-      _cantidadController.text,
+      _cantidadController.text.trim(),
     );
 
-    if (_manejaVariantes &&
-        _varianteSeleccionada == null) {
+    // Un producto con variantes necesita una selección.
+    if (_manejaVariantes && _varianteSeleccionada == null) {
       return;
     }
 
+    final precio = _precioSeleccionado;
+
+    if (precio == null ||
+        !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(precio) ||
+        (num.tryParse(precio) ?? 0) <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se encontró un precio válido para este producto',
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Mantener la estructura que utiliza el carrito.
     Navigator.of(context).pop({
       'productoId': widget.producto['_id'],
       'nombreProducto': widget.producto['nombre'],
-      'precioUnitario': widget.producto['precio'],
+      'precioUnitario': precio,
       'cantidad': cantidad,
       'varianteSku': _manejaVariantes
           ? _skuSeleccionado
@@ -145,12 +187,14 @@ class _SaleProductDialogState
 
   @override
   Widget build(BuildContext context) {
-    final nombre = widget.producto['nombre']
-        ?.toString() ?? 'Producto';
+    final nombre =
+        widget.producto['nombre']?.toString() ?? 'Producto';
 
-    final precio = FormatUtils.formatearColones(
-      widget.producto['precio'],
-    );
+    final precio = _precioSeleccionado;
+
+    final precioFormateado = precio != null
+        ? FormatUtils.formatearColones(precio)
+        : 'Seleccione una variante';
 
     return AlertDialog(
       title: const Text('Agregar producto'),
@@ -161,9 +205,12 @@ class _SaleProductDialogState
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // ==================================
+                // NOMBRE DEL PRODUCTO
+                // ==================================
+
                 Text(
                   nombre,
                   style: const TextStyle(
@@ -174,7 +221,16 @@ class _SaleProductDialogState
 
                 const SizedBox(height: 8),
 
-                Text('Precio unitario: $precio'),
+                // ==================================
+                // PRECIO UNITARIO
+                // ==================================
+
+                Text(
+                  'Precio unitario: $precioFormateado',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
 
                 const SizedBox(height: 24),
 
@@ -187,15 +243,23 @@ class _SaleProductDialogState
                     initialValue: _skuSeleccionado,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Talla',
+                      labelText: 'Variante',
                       border: OutlineInputBorder(),
                     ),
+
                     items: _variantes.map((variante) {
                       final sku =
-                          variante['sku'].toString();
+                          variante['sku']?.toString() ?? '';
 
-                      final talla =
-                          variante['talla'].toString();
+                      final nombreVariante =
+                          variante['nombreVariante']
+                                  ?.toString() ??
+                              '';
+
+                      final precioVariante =
+                          FormatUtils.formatearColones(
+                        variante['precio'],
+                      );
 
                       final stock =
                           variante['stock'] as int? ?? 0;
@@ -204,10 +268,14 @@ class _SaleProductDialogState
                         value: sku,
                         enabled: stock > 0,
                         child: Text(
-                          '$talla — $stock disponibles',
+                          '$nombreVariante — '
+                          '$precioVariante — '
+                          '$stock disponibles',
+                          overflow: TextOverflow.ellipsis,
                         ),
                       );
                     }).toList(),
+
                     onChanged: (sku) {
                       setState(() {
                         _skuSeleccionado = sku;
@@ -215,10 +283,12 @@ class _SaleProductDialogState
 
                       _formKey.currentState?.validate();
                     },
+
                     validator: (sku) {
                       if (sku == null) {
-                        return 'Selecciona una talla';
+                        return 'Selecciona una variante';
                       }
+
                       return null;
                     },
                   ),
@@ -237,26 +307,28 @@ class _SaleProductDialogState
                     labelText: 'Cantidad',
                     border: OutlineInputBorder(),
                   ),
+
                   onChanged: (_) {
                     setState(() {});
                   },
+
                   validator: (valor) {
                     final cantidad = int.tryParse(
                       valor?.trim() ?? '',
                     );
 
-                    if (cantidad == null ||
-                        cantidad < 1) {
+                    if (cantidad == null || cantidad < 1) {
                       return 'Ingresa una cantidad válida';
                     }
 
                     if (_manejaVariantes &&
                         _skuSeleccionado == null) {
-                      return 'Selecciona primero una talla';
+                      return 'Selecciona primero una variante';
                     }
 
                     if (cantidad > _stockDisponible) {
-                      return 'Solo hay $_stockDisponible unidades disponibles';
+                      return 'Solo hay $_stockDisponible '
+                          'unidades disponibles';
                     }
 
                     return null;
@@ -265,6 +337,10 @@ class _SaleProductDialogState
 
                 const SizedBox(height: 16),
 
+                // ==================================
+                // EXISTENCIAS DISPONIBLES
+                // ==================================
+
                 Text(
                   'Stock disponible: $_stockDisponible',
                 ),
@@ -272,6 +348,10 @@ class _SaleProductDialogState
                 const SizedBox(height: 24),
 
                 const Divider(),
+
+                // ==================================
+                // SUBTOTAL
+                // ==================================
 
                 Row(
                   mainAxisAlignment:
@@ -283,6 +363,7 @@ class _SaleProductDialogState
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     Text(
                       _calcularSubtotal(),
                       style: const TextStyle(
@@ -297,6 +378,11 @@ class _SaleProductDialogState
           ),
         ),
       ),
+
+      // ==========================================
+      // BOTONES
+      // ==========================================
+
       actions: [
         TextButton(
           onPressed: () {
@@ -304,6 +390,7 @@ class _SaleProductDialogState
           },
           child: const Text('Cancelar'),
         ),
+
         FilledButton.icon(
           onPressed: _agregarProducto,
           icon: const Icon(Icons.add_shopping_cart),

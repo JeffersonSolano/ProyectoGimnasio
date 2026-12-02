@@ -9,6 +9,32 @@ const ProductCategory = require(
   '../../models/product_category/product_category.model'
 );
 
+// Preparar un producto para enviarlo como JSON a Flutter
+function prepararProductoJSON(producto) {
+
+  const resultado =
+    typeof producto.toObject === 'function'
+      ? producto.toObject()
+      : producto;
+
+  return {
+    ...resultado,
+
+    // Precio general, solo para productos simples
+    precio: resultado.precio != null
+      ? resultado.precio.toString()
+      : undefined,
+
+    // Precios individuales de las variantes
+    variantes: resultado.variantes?.map(variante => ({
+      ...variante,
+      precio: variante.precio != null
+        ? variante.precio.toString()
+        : undefined
+    }))
+  };
+}
+
 class ProductService {
 
   // ==========================================
@@ -17,16 +43,15 @@ class ProductService {
 
   static async obtenerProductos() {
 
-    const productos = await Product.find()
-      .sort({ nombre: 1 })
-      .lean();
+  const productos = await Product.find()
+    .sort({ nombre: 1 })
+    .lean();
 
-    return productos.map(producto => ({
-      ...producto,
-      precio: producto.precio.toString()
-    }));
+  return productos.map(producto =>
+    prepararProductoJSON(producto)
+  );
 
-  }
+}
 
 
   // ==========================================
@@ -109,16 +134,6 @@ class ProductService {
     // Validar categoría
     await this.validarCategoria(datos.categoriaId);
 
-    // Validar precio (en formato decimal de texto)
-    if (typeof datos.precio !== 'string' ||
-        !/^\d+(\.\d{1,2})?$/.test(datos.precio) ||
-        !/[1-9]/.test(datos.precio)) {
-      const error = new Error(
-        'El precio debe ser un texto decimal mayor o igual a 0.01, con máximo dos decimales'
-      );
-      error.statusCode = 400;
-      throw error;
-    }
 
     // Validar tipo de producto
     if (typeof datos.manejaVariantes !== 'boolean') {
@@ -131,13 +146,12 @@ class ProductService {
 
     // Preparar datos comunes
     const nuevoProducto = {
-      nombre,
-      descripcion,
-      categoriaId: datos.categoriaId,
-      precio: datos.precio,
-      activo: true,
-      manejaVariantes: datos.manejaVariantes
-    };
+    nombre,
+    descripcion,
+    categoriaId: datos.categoriaId,
+    activo: true,
+    manejaVariantes: datos.manejaVariantes
+     };
 
     // ==========================================
     // PRODUCTO SIN VARIANTES
@@ -145,10 +159,24 @@ class ProductService {
 
     if (datos.manejaVariantes === false) {
 
-      if (!Number.isInteger(datos.stock) ||
+            // Validar precio del producto simple
+      if (typeof datos.precio !== 'string' ||
+          !/^\d+(\.\d{1,2})?$/.test(datos.precio) ||
+          !/[1-9]/.test(datos.precio)) {
+        const error = new Error(
+          'El precio debe ser un texto decimal mayor o igual a 0.01, con máximo dos decimales'
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // Asignar precio general solamente al producto simple
+      nuevoProducto.precio = datos.precio;
+
+      if (!Number.isSafeInteger(datos.stock) ||
           datos.stock < 0) {
         const error = new Error(
-          'El stock debe ser un número entero mayor o igual a cero'
+          'El stock debe ser un número entero válido mayor o igual a cero'
         );
         error.statusCode = 400;
         throw error;
@@ -170,8 +198,23 @@ class ProductService {
     // PRODUCTO CON VARIANTES
     // ==========================================
 
+    
+    // ==========================================
+    // PRODUCTO CON VARIANTES
+    // ==========================================
+
     else {
 
+      // No debe existir un precio general
+      if (datos.precio !== undefined) {
+        const error = new Error(
+          'Un producto con variantes no debe tener precio general'
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // No debe existir stock general
       if (datos.stock !== undefined) {
         const error = new Error(
           'Un producto con variantes no debe tener stock general'
@@ -180,6 +223,7 @@ class ProductService {
         throw error;
       }
 
+      // Debe existir al menos una variante
       if (!Array.isArray(datos.variantes) ||
           datos.variantes.length === 0) {
         const error = new Error(
@@ -194,7 +238,9 @@ class ProductService {
 
       for (const variante of datos.variantes) {
 
-        if (!variante || typeof variante !== 'object' ||
+        // Verificar la estructura de la variante
+        if (!variante ||
+            typeof variante !== 'object' ||
             Array.isArray(variante)) {
           const error = new Error(
             'Los datos de una variante no son válidos'
@@ -203,21 +249,34 @@ class ProductService {
           throw error;
         }
 
+        // Validar SKU y nombre de la variante
         if (typeof variante.sku !== 'string' ||
             !variante.sku.trim() ||
-            typeof variante.talla !== 'string' ||
-            !variante.talla.trim()) {
+            typeof variante.nombreVariante !== 'string' ||
+            !variante.nombreVariante.trim()) {
           const error = new Error(
-            'Cada variante debe tener SKU y talla'
+            'Cada variante debe tener SKU y nombre'
           );
           error.statusCode = 400;
           throw error;
         }
 
-        if (!Number.isInteger(variante.stock) ||
+        // Validar precio individual
+        if (typeof variante.precio !== 'string' ||
+            !/^\d+(\.\d{1,2})?$/.test(variante.precio) ||
+            !/[1-9]/.test(variante.precio)) {
+          const error = new Error(
+            'El precio de cada variante debe ser mayor o igual a 0.01, con máximo dos decimales'
+          );
+          error.statusCode = 400;
+          throw error;
+        }
+
+        // Validar stock individual
+        if (!Number.isSafeInteger(variante.stock) ||
             variante.stock < 0) {
           const error = new Error(
-            'El stock de cada variante debe ser un entero mayor o igual a cero'
+            'El stock de cada variante debe ser un entero válido mayor o igual a cero'
           );
           error.statusCode = 400;
           throw error;
@@ -225,6 +284,7 @@ class ProductService {
 
         const sku = variante.sku.trim();
 
+        // Evitar SKU duplicados
         if (skus.has(sku)) {
           const error = new Error(
             'No se permiten SKU duplicados dentro del producto'
@@ -235,9 +295,11 @@ class ProductService {
 
         skus.add(sku);
 
+        // Preparar variante para MongoDB
         variantes.push({
           sku,
-          talla: variante.talla.trim(),
+          nombreVariante: variante.nombreVariante.trim(),
+          precio: variante.precio,
           stock: variante.stock
         });
       }
@@ -246,16 +308,14 @@ class ProductService {
 
     }
 
+
     // Guardar el producto en MongoDB
     const producto = await Product.create(nuevoProducto);
 
     // Preparar el resultado para JSON
     const resultado = producto.toObject();
 
-    return {
-      ...resultado,
-      precio: resultado.precio.toString()
-    };
+   return prepararProductoJSON(resultado);
 
   }
 
@@ -337,26 +397,28 @@ class ProductService {
 
       producto.categoriaId = datos.categoriaId;
     }
+    
+    // ==========================================
+    // ACTUALIZAR PRECIO GENERAL
+    // ==========================================
 
-    // Actualizar precio
     if (datos.precio !== undefined) {
 
-      if (typeof datos.precio !== 'string' ||
-          !/^\d+(\.\d{1,2})?$/.test(datos.precio)) {
+      // Solo los productos simples tienen precio general
+      if (producto.manejaVariantes) {
         const error = new Error(
-          'El precio debe ser un texto decimal con máximo dos decimales'
+          'Los productos con variantes no deben tener precio general'
         );
         error.statusCode = 400;
         throw error;
       }
 
-      const [entero, decimal = ''] = datos.precio.split('.');
-      const centimos = BigInt(entero) * 100n +
-        BigInt(decimal.padEnd(2, '0'));
-
-      if (centimos < 1n) {
+      // Validar el formato del precio
+      if (typeof datos.precio !== 'string' ||
+          !/^\d+(\.\d{1,2})?$/.test(datos.precio) ||
+          !/[1-9]/.test(datos.precio)) {
         const error = new Error(
-          'El precio debe ser mayor o igual a 0.01'
+          'El precio debe ser mayor o igual a 0.01, con máximo dos decimales'
         );
         error.statusCode = 400;
         throw error;
@@ -364,6 +426,7 @@ class ProductService {
 
       producto.precio = datos.precio;
     }
+
 
     // PRODUCTOS NORMALES
     if (!producto.manejaVariantes) {
@@ -391,9 +454,14 @@ class ProductService {
         producto.stock = datos.stock;
       }
 
+    
     } else {
 
+      // ==========================================
       // PRODUCTOS CON VARIANTES
+      // ==========================================
+
+      // No se permite stock general
       if (datos.stock !== undefined) {
         const error = new Error(
           'Un producto con variantes no debe tener stock general'
@@ -402,6 +470,7 @@ class ProductService {
         throw error;
       }
 
+      // Actualizar variantes solamente si se enviaron
       if (datos.variantes !== undefined) {
 
         if (!Array.isArray(datos.variantes) ||
@@ -418,18 +487,45 @@ class ProductService {
 
         for (const variante of datos.variantes) {
 
+          // Validar estructura
           if (!variante ||
               typeof variante !== 'object' ||
-              Array.isArray(variante) ||
-              typeof variante.sku !== 'string' ||
-              !variante.sku.trim() ||
-              typeof variante.talla !== 'string' ||
-              !variante.talla.trim() ||
-              !Number.isSafeInteger(variante.stock) ||
-              variante.stock < 0) {
-
+              Array.isArray(variante)) {
             const error = new Error(
-              'Cada variante debe tener SKU, talla y stock válido'
+              'Los datos de una variante no son válidos'
+            );
+            error.statusCode = 400;
+            throw error;
+          }
+
+          // Validar SKU y nombre de variante
+          if (typeof variante.sku !== 'string' ||
+              !variante.sku.trim() ||
+              typeof variante.nombreVariante !== 'string' ||
+              !variante.nombreVariante.trim()) {
+            const error = new Error(
+              'Cada variante debe tener SKU y nombre'
+            );
+            error.statusCode = 400;
+            throw error;
+          }
+
+          // Validar precio individual
+          if (typeof variante.precio !== 'string' ||
+              !/^\d+(\.\d{1,2})?$/.test(variante.precio) ||
+              !/[1-9]/.test(variante.precio)) {
+            const error = new Error(
+              'El precio de cada variante debe ser mayor o igual a 0.01, con máximo dos decimales'
+            );
+            error.statusCode = 400;
+            throw error;
+          }
+
+          // Validar stock individual
+          if (!Number.isSafeInteger(variante.stock) ||
+              variante.stock < 0) {
+            const error = new Error(
+              'El stock de cada variante debe ser un entero válido mayor o igual a cero'
             );
             error.statusCode = 400;
             throw error;
@@ -437,9 +533,10 @@ class ProductService {
 
           const sku = variante.sku.trim();
 
+          // Evitar SKU duplicados
           if (skus.has(sku)) {
             const error = new Error(
-              'No se permiten SKU duplicados'
+              'No se permiten SKU duplicados dentro del producto'
             );
             error.statusCode = 409;
             throw error;
@@ -449,24 +546,24 @@ class ProductService {
 
           variantes.push({
             sku,
-            talla: variante.talla.trim(),
+            nombreVariante: variante.nombreVariante.trim(),
+            precio: variante.precio,
             stock: variante.stock
           });
         }
 
+        // Reemplazar las variantes anteriores
         producto.variantes = variantes;
       }
     }
+
 
     // Guardar los cambios
     await producto.save();
 
     const resultado = producto.toObject();
 
-    return {
-      ...resultado,
-      precio: resultado.precio.toString()
-    };
+    return prepararProductoJSON(producto);
   }
 
   // ==========================================
@@ -510,12 +607,7 @@ class ProductService {
     // Guardar en MongoDB
     await producto.save();
 
-    const resultado = producto.toObject();
-
-    return {
-      ...resultado,
-      precio: resultado.precio.toString()
-    };
+    return prepararProductoJSON(producto);
   }
 
   // ==========================================
@@ -549,13 +641,7 @@ class ProductService {
       _id: producto._id
     });
 
-    // Devolver la información del producto eliminado
-    const resultado = producto.toObject();
-
-    return {
-      ...resultado,
-      precio: resultado.precio.toString()
-    };
+    return prepararProductoJSON(producto);
   }
 
 

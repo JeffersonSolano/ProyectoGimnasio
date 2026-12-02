@@ -229,6 +229,7 @@ class SaleService {
 
           let filtroStock;
           let actualizacionStock;
+          let precioSeleccionado;
 
           // PRODUCTO CON VARIANTES
           if (producto.manejaVariantes) {
@@ -249,6 +250,9 @@ class SaleService {
                 404
               );
             }
+
+            // Obtener el precio de la variante seleccionada
+            precioSeleccionado = variante.precio;
 
             filtroStock = {
               _id: producto._id,
@@ -276,6 +280,9 @@ class SaleService {
                 `${producto.nombre} no maneja variantes`
               );
             }
+
+            // Obtener el precio general del producto simple
+            precioSeleccionado = producto.precio;
 
             filtroStock = {
               _id: producto._id,
@@ -305,9 +312,9 @@ class SaleService {
             );
           }
 
-          // Calcular precios sin IVA
+         // Calcular el precio de la presentación seleccionada
           const precioCentimos = convertirACentimos(
-            producto.precio
+            precioSeleccionado
           );
 
           const subtotalCentimos =

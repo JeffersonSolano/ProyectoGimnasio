@@ -16,25 +16,33 @@ class ProductForm extends StatefulWidget {
 }
 
 // Controladores de cada variante
+
 class _VarianteControllers {
   final TextEditingController sku;
-  final TextEditingController talla;
+  final TextEditingController nombreVariante;
+  final TextEditingController precio;
   final TextEditingController stock;
 
   _VarianteControllers({
     String skuInicial = '',
-    String tallaInicial = '',
+    String nombreVarianteInicial = '',
+    String precioInicial = '',
     String stockInicial = '0',
   })  : sku = TextEditingController(text: skuInicial),
-        talla = TextEditingController(text: tallaInicial),
+        nombreVariante = TextEditingController(
+          text: nombreVarianteInicial,
+        ),
+        precio = TextEditingController(text: precioInicial),
         stock = TextEditingController(text: stockInicial);
 
   void dispose() {
     sku.dispose();
-    talla.dispose();
+    nombreVariante.dispose();
+    precio.dispose();
     stock.dispose();
   }
 }
+
 
 class _ProductFormState extends State<ProductForm> {
   final _formKey = GlobalKey<FormState>();
@@ -83,11 +91,13 @@ class _ProductFormState extends State<ProductForm> {
       if (variantes is List) {
         for (final variante in variantes) {
           _variantes.add(
-            _VarianteControllers(
-              skuInicial: variante['sku']?.toString() ?? '',
-              tallaInicial: variante['talla']?.toString() ?? '',
-              stockInicial: variante['stock']?.toString() ?? '0',
-            ),
+           _VarianteControllers(
+            skuInicial: variante['sku']?.toString() ?? '',
+            nombreVarianteInicial:
+                variante['nombreVariante']?.toString() ?? '',
+            precioInicial: variante['precio']?.toString() ?? '',
+            stockInicial: variante['stock']?.toString() ?? '0',
+          ),
           );
         }
       }
@@ -165,7 +175,6 @@ class _ProductFormState extends State<ProductForm> {
       'nombre': _nombreController.text.trim(),
       'descripcion': _descripcionController.text.trim(),
       'categoriaId': _categoriaId,
-      'precio': _precioController.text.trim(),
       'manejaVariantes': _manejaVariantes,
     };
 
@@ -195,13 +204,15 @@ class _ProductFormState extends State<ProductForm> {
       }
 
       datos['variantes'] = _variantes.map((variante) {
-        return {
-          'sku': variante.sku.text.trim(),
-          'talla': variante.talla.text.trim(),
-          'stock': int.parse(variante.stock.text.trim()),
-        };
-      }).toList();
+      return {
+        'sku': variante.sku.text.trim(),
+        'nombreVariante': variante.nombreVariante.text.trim(),
+        'precio': variante.precio.text.trim(),
+        'stock': int.parse(variante.stock.text.trim()),
+      };
+    }).toList();
     } else {
+      datos['precio'] = _precioController.text.trim();
       datos['stock'] = int.parse(_stockController.text.trim());
     }
 
@@ -299,41 +310,49 @@ class _ProductFormState extends State<ProductForm> {
 
                   const SizedBox(height: 20),
 
-                  // PRECIO
-                  TextFormField(
-                    controller: _precioController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  
+                  // ==========================================
+                  // PRECIO GENERAL (SOLO PRODUCTOS SIMPLES)
+                  // ==========================================
+
+                  if (!_manejaVariantes) ...[
+                    TextFormField(
+                      controller: _precioController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Precio del producto',
+                        prefixText: '₡ ',
+                        hintText: 'Ej. 4500.00',
+                      ),
+                      validator: (valor) {
+                        final texto = valor?.trim() ?? '';
+
+                        if (!RegExp(r'^\d+(\.\d{1,2})?$')
+                            .hasMatch(texto)) {
+                          return 'Ingrese un precio válido con máximo 2 decimales';
+                        }
+
+                        if ((num.tryParse(texto) ?? 0) <= 0) {
+                          return 'El precio debe ser mayor que cero';
+                        }
+
+                        return null;
+                      },
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Precio',
-                      prefixText: '₡ ',
-                      hintText: 'Ej. 4500.00',
-                    ),
-                    validator: (valor) {
-                      final texto = valor?.trim() ?? '';
 
-                      if (!RegExp(r'^\d+(\.\d{1,2})?$')
-                          .hasMatch(texto)) {
-                        return 'Ingrese un precio válido con máximo 2 decimales';
-                      }
+                    const SizedBox(height: 20),
+                  ],
 
-                      if ((num.tryParse(texto) ?? 0) <= 0) {
-                        return 'El precio debe ser mayor que cero';
-                      }
-
-                      return null;
-                    },
-                  ),
-
-                  const SizedBox(height: 20),
 
                   // TIPO DE PRODUCTO
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Maneja variantes'),
                     subtitle: const Text(
-                      'Ej. ropa con diferentes tallas',
+                      'Ej. tallas, sabores, tamaños o niveles de resistencia',
                     ),
                     value: _manejaVariantes,
                     onChanged: _editando
@@ -410,6 +429,7 @@ class _ProductFormState extends State<ProductForm> {
     );
   }
 
+  
   // ==========================================
   // CAMPOS DE CADA VARIANTE
   // ==========================================
@@ -441,11 +461,12 @@ class _ProductFormState extends State<ProductForm> {
               ],
             ),
 
+            // SKU
             TextFormField(
               controller: variante.sku,
               decoration: const InputDecoration(
                 labelText: 'SKU',
-                hintText: 'Ej. CAM-BER-M',
+                hintText: 'Ej. BANDA-LIGERA',
               ),
               validator: (valor) {
                 if (valor == null || valor.trim().isEmpty) {
@@ -457,15 +478,16 @@ class _ProductFormState extends State<ProductForm> {
 
             const SizedBox(height: 10),
 
+            // NOMBRE DE LA VARIANTE
             TextFormField(
-              controller: variante.talla,
+              controller: variante.nombreVariante,
               decoration: const InputDecoration(
-                labelText: 'Talla',
-                hintText: 'Ej. M',
+                labelText: 'Nombre de la variante',
+                hintText: 'Ej. Resistencia ligera, 500 ml, Talla M',
               ),
               validator: (valor) {
                 if (valor == null || valor.trim().isEmpty) {
-                  return 'La talla es obligatoria';
+                  return 'El nombre de la variante es obligatorio';
                 }
                 return null;
               },
@@ -473,6 +495,36 @@ class _ProductFormState extends State<ProductForm> {
 
             const SizedBox(height: 10),
 
+            // PRECIO DE LA VARIANTE
+            TextFormField(
+              controller: variante.precio,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Precio de la variante',
+                prefixText: '₡ ',
+                hintText: 'Ej. 2500.00',
+              ),
+              validator: (valor) {
+                final texto = valor?.trim() ?? '';
+
+                if (!RegExp(r'^\d+(\.\d{1,2})?$')
+                    .hasMatch(texto)) {
+                  return 'Ingrese un precio válido con máximo 2 decimales';
+                }
+
+                if ((num.tryParse(texto) ?? 0) <= 0) {
+                  return 'El precio debe ser mayor que cero';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 10),
+
+            // STOCK DE LA VARIANTE
             TextFormField(
               controller: variante.stock,
               keyboardType: TextInputType.number,
@@ -486,4 +538,5 @@ class _ProductFormState extends State<ProductForm> {
       ),
     );
   }
+
 }

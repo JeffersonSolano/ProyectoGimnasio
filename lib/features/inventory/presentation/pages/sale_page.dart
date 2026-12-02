@@ -573,7 +573,9 @@ Align(
               producto['nombre']?.toString() ?? 'Sin nombre',
             ),
             subtitle: Text(
-              'Precio: ${FormatUtils.formatearColones(producto['precio'])}',
+              producto['manejaVariantes'] == true
+                  ? 'Varias presentaciones — Selecciona una variante para ver su precio'
+                  : 'Precio: ${FormatUtils.formatearColones(producto['precio'])}',
             ),
             trailing: const Icon(
               Icons.chevron_right,

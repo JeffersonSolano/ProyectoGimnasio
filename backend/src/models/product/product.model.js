@@ -1,19 +1,54 @@
 
 const mongoose = require('mongoose');
 
-// Esquema para las variantes de un producto
+// Validar que un precio Decimal128 sea >= 0.01.
+// Comparamos el valor como texto para evitar errores
+// de precisión al convertir dinero a Number.
+function precioValido(valor) {
+  if (valor == null) return false;
+
+  const texto = valor.toString();
+
+  if (!/^\d+(\.\d+)?$/.test(texto)) {
+    return false;
+  }
+
+  const [parteEntera, parteDecimal = ''] = texto.split('.');
+
+  const entero = BigInt(parteEntera);
+  const centesimos = BigInt(
+    (parteDecimal + '00').slice(0, 2)
+  );
+
+  return entero > 0n ||
+    (entero === 0n && centesimos >= 1n);
+}
+
+// Esquema de las variantes de cualquier producto
 const varianteSchema = new mongoose.Schema(
   {
     sku: {
       type: String,
       required: true,
-      minlength: 1
+      minlength: 1,
+      trim: true
     },
 
-    talla: {
+    nombreVariante: {
       type: String,
       required: true,
-      minlength: 1
+      minlength: 1,
+      trim: true
+    },
+
+    // Cada variante tiene su propio precio
+    precio: {
+      type: mongoose.Schema.Types.Decimal128,
+      required: true,
+      validate: {
+        validator: precioValido,
+        message: 'El precio de la variante debe ser mayor o igual a 0.01.'
+      }
     },
 
     stock: {
@@ -51,28 +86,18 @@ const productoSchema = new mongoose.Schema(
       required: true
     },
 
+    // Solo es obligatorio en productos sin variantes
     precio: {
       type: mongoose.Schema.Types.Decimal128,
-      required: true,
+
+      required: function () {
+        return this.manejaVariantes === false;
+      },
+
       validate: {
         validator: function (valor) {
-          if (valor == null) return false;
-
-          const texto = valor.toString();
-
-          if (!/^\d+(\.\d+)?$/.test(texto)) {
-            return false;
-          }
-
-          const [parteEntera, parteDecimal = ''] = texto.split('.');
-
-          const entero = BigInt(parteEntera);
-          const decimal = BigInt(
-            (parteDecimal + '00').slice(0, 2)
-          );
-
-          return entero > 0n ||
-            (entero === 0n && decimal >= 1n);
+          if (valor == null) return true;
+          return precioValido(valor);
         },
         message: 'El precio debe ser mayor o igual a 0.01.'
       }
@@ -88,9 +113,11 @@ const productoSchema = new mongoose.Schema(
       required: true
     },
 
+    // Stock general, solo para productos simples
     stock: {
       type: Number,
       min: 0,
+
       validate: {
         validator: function (valor) {
           return valor == null || Number.isInteger(valor);
@@ -99,6 +126,7 @@ const productoSchema = new mongoose.Schema(
       }
     },
 
+    // Variantes con precios y existencias individuales
     variantes: {
       type: [varianteSchema],
       default: undefined
@@ -110,12 +138,20 @@ const productoSchema = new mongoose.Schema(
   }
 );
 
-// Validaciones según el tipo de producto
+// Validar la estructura según el tipo de producto
 productoSchema.pre('validate', function () {
 
   if (this.manejaVariantes === false) {
 
-    if (this.stock === undefined || this.stock === null) {
+    // Producto simple: necesita precio y stock
+    if (this.precio == null) {
+      this.invalidate(
+        'precio',
+        'Los productos sin variantes deben tener precio.'
+      );
+    }
+
+    if (this.stock == null) {
       this.invalidate(
         'stock',
         'Los productos sin variantes deben tener stock.'
@@ -131,6 +167,14 @@ productoSchema.pre('validate', function () {
 
   } else if (this.manejaVariantes === true) {
 
+    // Producto con variantes: no tiene precio general
+    if (this.precio !== undefined) {
+      this.invalidate(
+        'precio',
+        'Los productos con variantes no deben tener precio general.'
+      );
+    }
+
     if (this.stock !== undefined) {
       this.invalidate(
         'stock',
@@ -142,12 +186,14 @@ productoSchema.pre('validate', function () {
         this.variantes.length === 0) {
       this.invalidate(
         'variantes',
-        'Los productos con variantes deben tener al menos una variante.'
+        'Debe existir al menos una variante.'
       );
+
     } else {
 
+      // Evitar SKU duplicados dentro del producto
       const skus = this.variantes.map(
-        variante => variante.sku
+        variante => variante.sku?.trim()
       );
 
       if (new Set(skus).size !== skus.length) {
@@ -171,5 +217,8 @@ productoSchema.index(
   }
 );
 
-// Crear y exportar modelo
-module.exports = mongoose.model('Product', productoSchema);
+// Crear y exportar el modelo Mongoose
+module.exports = mongoose.model(
+  'Product',
+  productoSchema
+);
