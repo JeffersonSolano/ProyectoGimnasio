@@ -778,7 +778,7 @@ void main() {
       for (final dia in ['Lunes', 'Miércoles', 'Domingo']) {
         expect(find.text(dia), findsOneWidget);
       }
-      expect(find.text('07:00 – 08:00'), findsOneWidget);
+      expect(find.text('07:00 AM – 08:00 AM'), findsOneWidget);
       expect(find.text('Yoga'), findsOneWidget);
       expect(find.text('Laura Mora'), findsOneWidget);
       expect(find.text('Traer mat'), findsOneWidget);

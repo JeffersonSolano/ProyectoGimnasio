@@ -409,6 +409,10 @@ async function limpiar() {
       `${CARPETA}/comprobantes/${cliente}/`,
       { type: "authenticated", resource_type: "image" }
     );
+    // Cloudinary no borra las carpetas vacías por sí solo
+    await cloudinary.api
+      .delete_folder(`${CARPETA}/comprobantes/${cliente}`)
+      .catch(() => {});
   }
 }
 

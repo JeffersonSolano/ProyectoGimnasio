@@ -268,7 +268,7 @@ PortalService.obtenerPagos = async function (clienteId, usuario) {
     cliente: resumenCliente(cliente),
     pagos: pagos.map((p) => ({
       _id: p._id,
-      numeroComprobante: numeroComprobante(p),
+      numeroComprobante: p.numeroComprobante ?? numeroComprobante(p),
       fechaPago: p.fechaPago,
       monto: texto(p.montoPagado),
       metodoPago: p.metodoPago,

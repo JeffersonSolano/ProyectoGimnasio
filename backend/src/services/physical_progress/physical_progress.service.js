@@ -108,8 +108,11 @@ function validarFecha(valor, errores) {
     return undefined;
   }
 
-  const finDeHoy = new Date();
-  finDeHoy.setHours(23, 59, 59, 999);
+  // Fin del día en Costa Rica (UTC-6, sin horario de verano)
+  const hoyCR = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Costa_Rica"
+  }).format(new Date());
+  const finDeHoy = new Date(`${hoyCR}T23:59:59.999-06:00`);
 
   if (fecha > finDeHoy) {
     errores.push("La fecha de la revisión no puede ser futura");
