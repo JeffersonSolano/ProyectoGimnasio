@@ -50,7 +50,10 @@ async function probarTiposClase() {
       'rechaza un nombre vacío (400)'
     );
     await esperarError(
-      ClassTypeService.crearTipoClase({ nombre: nombre.toUpperCase() }),
+      ClassTypeService.crearTipoClase({
+        nombre: nombre.toUpperCase(),
+        descripcion: 'Descripción válida de prueba'
+      }),
       409,
       'rechaza un nombre repetido sin importar mayúsculas (409)'
     );
@@ -65,7 +68,7 @@ async function probarTiposClase() {
     // 4. Modificar
     const actualizado = await ClassTypeService.actualizarTipoClase(creadoId, {
       nombre: `${nombre} editado`,
-      descripcion: ''
+      descripcion: 'Descripción actualizada de prueba'
     });
     verificar(
       actualizado.nombre === `${nombre} editado`,
