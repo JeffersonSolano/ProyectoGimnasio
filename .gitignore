@@ -71,7 +71,9 @@ xcuserdata/
 .packages
 .pub/
 .pub-cache/
-build/
+build/*
+# Excepción: el build web se commitea para desplegarlo como Static Site en Render
+!build/web/
 coverage/
 **/doc/api/
 **/ephemeral/
